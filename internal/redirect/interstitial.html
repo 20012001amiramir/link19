@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Link19 - Переход</title>
+    <!-- Noscript fallback -->
+    <noscript>
+        <meta http-equiv="refresh" content="{{.CountdownSeconds}};url={{.TargetURL}}">
+    </noscript>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: rgba(30, 41, 59, 0.8);
+            --accent: #f59e0b;
+            --accent-hover: #d97706;
+            --accent-glow: rgba(245, 158, 11, 0.25);
+            --success: #22c55e;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: rgba(148, 163, 184, 0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 400px;
+            width: 100%;
+            text-align: center;
+            contain: layout style;
+        }
+
+        /* Header */
+        .header {
+            margin-bottom: 40px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: -0.5px;
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        .tagline {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+
+        /* Destination */
+        .destination {
+            margin-bottom: 32px;
+        }
+
+        .destination-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+        }
+
+        .destination-domain {
+            font-size: 22px;
+            font-weight: 600;
+            color: var(--text-primary);
+            word-break: break-all;
+        }
+
+        .security-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            margin-top: 12px;
+            padding: 6px 12px;
+            background: rgba(34, 197, 94, 0.1);
+            border: 1px solid rgba(34, 197, 94, 0.2);
+            border-radius: 20px;
+            font-size: 12px;
+            color: var(--success);
+        }
+
+        .security-badge svg {
+            width: 14px;
+            height: 14px;
+        }
+
+        /* Timer */
+        .timer-section {
+            margin-bottom: 32px;
+        }
+
+        .progress-ring {
+            position: relative;
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 16px;
+            contain: strict;
+        }
+
+        .progress-ring svg {
+            transform: rotate(-90deg);
+            width: 100%;
+            height: 100%;
+        }
+
+        .progress-ring circle {
+            fill: none;
+            stroke-width: 4;
+        }
+
+        .ring-bg {
+            stroke: var(--border);
+        }
+
+        .ring-progress {
+            stroke: var(--accent);
+            stroke-linecap: round;
+            transition: stroke-dashoffset 0.1s linear, stroke 0.3s ease, filter 0.3s ease;
+            filter: drop-shadow(0 0 6px var(--accent-glow));
+            will-change: stroke-dashoffset;
+        }
+
+        .countdown-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .timer-label {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Primary Button */
+        .primary-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 16px 32px;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 14px var(--accent-glow);
+        }
+
+        .primary-button:hover {
+            background: var(--accent-hover);
+            transform: translateY(-1px);
+            box-shadow: 0 6px 20px var(--accent-glow);
+        }
+
+        .primary-button:disabled {
+            background: var(--bg-secondary);
+            color: var(--text-muted);
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        .primary-button svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Premium Upsell - Compact */
+        .upsell {
+            margin-top: 48px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .upsell-text {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .upsell-link {
+            color: var(--accent);
+            text-decoration: none;
+            font-weight: 500;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .upsell-link:hover {
+            color: var(--accent-hover);
+            text-decoration: underline;
+        }
+
+        /* Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            z-index: 100;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+            will-change: opacity;
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 32px 24px;
+            max-width: 360px;
+            width: 100%;
+            text-align: center;
+            position: relative;
+            border: 1px solid var(--border);
+            will-change: transform, opacity;
+            contain: layout style paint;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 16px;
+            right: 16px;
+            width: 32px;
+            height: 32px;
+            border: none;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .modal-close:hover {
+            background: var(--border);
+            color: var(--text-primary);
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .modal-subtitle {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 24px;
+        }
+
+        .features {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .feature {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .feature-icon {
+            width: 32px;
+            height: 32px;
+            background: rgba(245, 158, 11, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .feature-icon svg {
+            width: 16px;
+            height: 16px;
+            color: var(--accent);
+        }
+
+        .price {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .price strong {
+            font-size: 24px;
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+
+        .modal-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 14px 24px;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+
+        .modal-cta:hover {
+            background: var(--accent-hover);
+        }
+
+        .modal-cta svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Footer */
+        .footer {
+            margin-top: 40px;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .footer a {
+            color: var(--text-secondary);
+            text-decoration: none;
+        }
+
+        .footer a:hover {
+            color: var(--accent);
+        }
+
+        /* Staggered page entrance animation */
+        @keyframes fadeSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .header {
+            animation: fadeSlideUp 0.5s ease forwards;
+        }
+
+        .destination {
+            opacity: 0;
+            animation: fadeSlideUp 0.5s ease 0.1s forwards;
+        }
+
+        .timer-section {
+            opacity: 0;
+            animation: fadeSlideUp 0.5s ease 0.2s forwards;
+        }
+
+        .primary-button {
+            opacity: 0;
+            animation: fadeSlideUp 0.5s ease 0.3s forwards;
+        }
+
+        .upsell {
+            opacity: 0;
+            animation: fadeSlideUp 0.5s ease 0.4s forwards;
+        }
+
+        .security-badge {
+            opacity: 0;
+            animation: fadeSlideUp 0.5s ease 0.35s forwards;
+        }
+
+        /* Pulse animation for countdown */
+        @keyframes countdownPulse {
+            0%, 100% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(1.1); }
+        }
+
+        .countdown-text.urgent {
+            animation: countdownPulse 0.5s ease infinite;
+            color: var(--accent);
+        }
+
+        /* Countdown tick animation */
+        .countdown-text.tick {
+            animation: countdownTick 0.15s ease;
+        }
+
+        @keyframes countdownTick {
+            0% { transform: translate(-50%, -50%) scale(1); }
+            50% { transform: translate(-50%, -50%) scale(0.85); }
+            100% { transform: translate(-50%, -50%) scale(1); }
+        }
+
+        /* Ring urgent glow */
+        .ring-progress.urgent {
+            filter: drop-shadow(0 0 12px var(--accent));
+        }
+
+        /* Timer complete state */
+        .ring-progress.complete {
+            stroke: var(--success);
+            filter: drop-shadow(0 0 8px rgba(34, 197, 94, 0.5));
+            transition: stroke 0.3s ease, filter 0.3s ease;
+        }
+
+        .countdown-text.complete {
+            color: var(--success);
+        }
+
+        /* Button glow when enabled */
+        @keyframes buttonGlow {
+            0%, 100% { box-shadow: 0 4px 14px var(--accent-glow); }
+            50% { box-shadow: 0 4px 25px var(--accent-glow), 0 0 40px rgba(245, 158, 11, 0.2); }
+        }
+
+        .primary-button:not(:disabled) {
+            animation: buttonGlow 2s ease-in-out infinite, fadeSlideUp 0.5s ease 0.3s forwards;
+        }
+
+        /* Button ripple effect */
+        .primary-button {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .primary-button .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.4);
+            transform: scale(0);
+            animation: rippleEffect 0.6s linear;
+            pointer-events: none;
+        }
+
+        @keyframes rippleEffect {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        /* Loading spinner */
+        .spinner {
+            display: inline-block;
+            width: 18px;
+            height: 18px;
+            border: 2px solid transparent;
+            border-top: 2px solid currentColor;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Modal animations */
+        @keyframes modalFadeIn {
+            from { opacity: 0; transform: scale(0.95) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes modalFadeOut {
+            from { opacity: 1; transform: scale(1) translateY(0); }
+            to { opacity: 0; transform: scale(0.95) translateY(10px); }
+        }
+
+        .modal-overlay.active .modal {
+            animation: modalFadeIn 0.25s ease forwards;
+        }
+
+        .modal-overlay.closing .modal {
+            animation: modalFadeOut 0.2s ease forwards;
+        }
+
+        /* Feature icons staggered animation */
+        .feature {
+            opacity: 0;
+            transform: translateX(-10px);
+        }
+
+        .modal-overlay.active .feature {
+            animation: featureSlideIn 0.3s ease forwards;
+        }
+
+        .modal-overlay.active .feature:nth-child(1) { animation-delay: 0.15s; }
+        .modal-overlay.active .feature:nth-child(2) { animation-delay: 0.25s; }
+        .modal-overlay.active .feature:nth-child(3) { animation-delay: 0.35s; }
+
+        @keyframes featureSlideIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        /* Toast notification */
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            padding: 12px 24px;
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 14px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 200;
+        }
+
+        .toast.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+
+        /* Focus indicators */
+        :focus-visible {
+            outline: 2px solid var(--accent);
+            outline-offset: 2px;
+        }
+
+        /* Reduced motion support */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Responsive */
+        @media (max-width: 480px) {
+            .destination-domain {
+                font-size: 18px;
+            }
+
+            .progress-ring {
+                width: 80px;
+                height: 80px;
+            }
+
+            .countdown-text {
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <div class="logo">Link<span>19</span></div>
+            <div class="tagline">Быстрые короткие ссылки</div>
+        </div>
+
+        <!-- Destination -->
+        <div class="destination">
+            <div class="destination-label">Переходим на</div>
+            <div class="destination-domain">{{.DestinationDomain}}</div>
+            {{if .IsHTTPS}}
+            <div class="security-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="M9 12l2 2 4-4"/>
+                </svg>
+                HTTPS • Защищённое соединение
+            </div>
+            {{end}}
+        </div>
+
+        <!-- Timer -->
+        <div class="timer-section">
+            <div class="progress-ring">
+                <svg viewBox="0 0 100 100">
+                    <circle class="ring-bg" cx="50" cy="50" r="46"></circle>
+                    <circle class="ring-progress" cx="50" cy="50" r="46"
+                            stroke-dasharray="289.03"
+                            stroke-dashoffset="289.03"
+                            id="progressCircle"></circle>
+                </svg>
+                <div class="countdown-text" id="countdown" role="timer" aria-live="polite" aria-atomic="true" aria-label="Секунд до перехода">{{.CountdownSeconds}}</div>
+            </div>
+            <div class="timer-label">Автоматический переход через <span id="timeLeft">{{.CountdownSeconds}}</span> сек</div>
+        </div>
+
+        <!-- Primary Action -->
+        <button class="primary-button" id="skipButton" disabled aria-label="Перейти на целевой сайт">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 12h14M12 5l7 7-7 7"/>
+            </svg>
+            <span class="btn-text">Перейти сейчас</span>
+        </button>
+
+        <!-- Upsell - Compact -->
+        <div class="upsell">
+            <p class="upsell-text">
+                Убрать ожидание? <span class="upsell-link" id="openModal">Link19 Premium →</span>
+            </p>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer">
+            <a href="https://link19.ru">link19.ru</a>
+        </div>
+
+        <!-- Noscript fallback message -->
+        <noscript>
+            <div style="margin-top: 20px; padding: 16px; background: var(--bg-secondary); border-radius: 12px; text-align: center;">
+                <p style="margin-bottom: 12px;">JavaScript отключён. Перенаправление через {{.CountdownSeconds}} секунд...</p>
+                <a href="{{.TargetURL}}" style="color: var(--accent);">Нажмите здесь, если не перенаправило</a>
+            </div>
+        </noscript>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast" id="toast" role="alert" aria-live="polite"></div>
+
+    <!-- Premium Modal -->
+    <div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-subtitle">
+        <div class="modal">
+            <button class="modal-close" id="closeModal" aria-label="Закрыть">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M18 6L6 18M6 6l12 12"/>
+                </svg>
+            </button>
+            <h2 class="modal-title" id="modal-title">Link19 Premium</h2>
+            <p class="modal-subtitle" id="modal-subtitle">Максимум возможностей для ваших ссылок</p>
+
+            <div class="features">
+                <div class="feature">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+                        </svg>
+                    </div>
+                    <span>Мгновенные переходы без ожидания</span>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/>
+                            <path d="M12 6v6l4 2"/>
+                        </svg>
+                    </div>
+                    <span>Вечные ссылки без срока действия</span>
+                </div>
+                <div class="feature">
+                    <div class="feature-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                    </div>
+                    <span>Детальная аналитика переходов</span>
+                </div>
+            </div>
+
+            <p class="price">
+                <strong>{{.PriceMonthly}}&#8381;</strong> / месяц
+            </p>
+
+            <a href="{{.TelegramBotURL}}" class="modal-cta" id="subscribeButton" target="_blank" rel="noopener">
+                <svg viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 00-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.36.74-.55 2.92-1.27 4.86-2.11 5.83-2.51 2.78-1.16 3.35-1.36 3.73-1.36.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .38z"/>
+                </svg>
+                Подключить в Telegram
+            </a>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            'use strict';
+
+            var TARGET_URL = '{{.TargetURL}}';
+            var COUNTDOWN_SECONDS = {{.CountdownSeconds}};
+            var CIRCLE_CIRCUMFERENCE = 289.03;
+
+            var timeLeftMs = COUNTDOWN_SECONDS * 1000;
+            var displayedSeconds = COUNTDOWN_SECONDS;
+            var autoRedirectEnabled = true;
+            var timerInterval = null;
+            var progressInterval = null;
+            var lastFocusedElement = null;
+
+            var countdownEl = document.getElementById('countdown');
+            var timeLeftEl = document.getElementById('timeLeft');
+            var skipButton = document.getElementById('skipButton');
+            var progressCircle = document.getElementById('progressCircle');
+            var modalOverlay = document.getElementById('modalOverlay');
+            var openModalBtn = document.getElementById('openModal');
+            var closeModalBtn = document.getElementById('closeModal');
+            var subscribeButton = document.getElementById('subscribeButton');
+            var toastEl = document.getElementById('toast');
+            var btnTextEl = skipButton.querySelector('.btn-text');
+
+            // Toast notification
+            function showToast(message) {
+                toastEl.textContent = message;
+                toastEl.classList.add('show');
+                setTimeout(function() {
+                    toastEl.classList.remove('show');
+                }, 2500);
+            }
+
+            // Smooth progress update (every 100ms)
+            function updateProgress() {
+                var elapsed = (COUNTDOWN_SECONDS * 1000 - timeLeftMs) / 1000;
+                var progress = elapsed / COUNTDOWN_SECONDS;
+                var offset = CIRCLE_CIRCUMFERENCE - (progress * CIRCLE_CIRCUMFERENCE);
+                progressCircle.style.strokeDashoffset = Math.max(0, offset);
+            }
+
+            function redirectToTarget() {
+                window.location.href = TARGET_URL;
+            }
+
+            function activateButton() {
+                skipButton.disabled = false;
+            }
+
+            // Mark timer as complete
+            function markComplete() {
+                countdownEl.textContent = '✓';
+                countdownEl.classList.remove('urgent');
+                countdownEl.classList.add('complete');
+                progressCircle.classList.add('complete');
+                activateButton();
+            }
+
+            // Tick animation for countdown
+            function animateTick() {
+                countdownEl.classList.remove('tick');
+                void countdownEl.offsetWidth; // Trigger reflow
+                countdownEl.classList.add('tick');
+            }
+
+            function tick() {
+                var newSeconds = Math.ceil(timeLeftMs / 1000);
+
+                if (newSeconds !== displayedSeconds && newSeconds >= 0) {
+                    displayedSeconds = newSeconds;
+                    countdownEl.textContent = displayedSeconds;
+                    timeLeftEl.textContent = displayedSeconds;
+                    animateTick();
+
+                    // Add urgent state for last 3 seconds
+                    if (displayedSeconds <= 3 && displayedSeconds > 0) {
+                        countdownEl.classList.add('urgent');
+                        progressCircle.classList.add('urgent');
+                    }
+                }
+
+                timeLeftMs -= 100;
+
+                if (timeLeftMs <= 0) {
+                    clearInterval(timerInterval);
+                    clearInterval(progressInterval);
+                    markComplete();
+
+                    if (autoRedirectEnabled) {
+                        setTimeout(redirectToTarget, 300);
+                    }
+                }
+            }
+
+            // Start timers
+            timerInterval = setInterval(tick, 100);
+            progressInterval = setInterval(updateProgress, 100);
+
+            // Ripple effect on button click
+            function createRipple(event) {
+                var button = event.currentTarget;
+                var circle = document.createElement('span');
+                var diameter = Math.max(button.clientWidth, button.clientHeight);
+                var radius = diameter / 2;
+
+                circle.style.width = circle.style.height = diameter + 'px';
+                circle.style.left = (event.clientX - button.getBoundingClientRect().left - radius) + 'px';
+                circle.style.top = (event.clientY - button.getBoundingClientRect().top - radius) + 'px';
+                circle.classList.add('ripple');
+
+                var existingRipple = button.querySelector('.ripple');
+                if (existingRipple) {
+                    existingRipple.remove();
+                }
+
+                button.appendChild(circle);
+            }
+
+            // Button click with loading state
+            skipButton.addEventListener('click', function(e) {
+                if (!skipButton.disabled) {
+                    createRipple(e);
+                    btnTextEl.innerHTML = '<span class="spinner"></span> Переход...';
+                    skipButton.disabled = true;
+                    setTimeout(redirectToTarget, 150);
+                }
+            });
+
+            // Modal handlers with focus management
+            function openModal() {
+                autoRedirectEnabled = false;
+                clearInterval(timerInterval);
+                clearInterval(progressInterval);
+                markComplete();
+
+                lastFocusedElement = document.activeElement;
+                modalOverlay.classList.add('active');
+
+                // Focus first interactive element
+                setTimeout(function() {
+                    closeModalBtn.focus();
+                }, 100);
+            }
+
+            function closeModal() {
+                modalOverlay.classList.add('closing');
+                setTimeout(function() {
+                    modalOverlay.classList.remove('active', 'closing');
+                    // Restore focus
+                    if (lastFocusedElement) {
+                        lastFocusedElement.focus();
+                    }
+                }, 200);
+            }
+
+            openModalBtn.addEventListener('click', openModal);
+            closeModalBtn.addEventListener('click', closeModal);
+
+            modalOverlay.addEventListener('click', function(e) {
+                if (e.target === modalOverlay) {
+                    closeModal();
+                }
+            });
+
+            // Keyboard navigation
+            document.addEventListener('keydown', function(e) {
+                // ESC closes modal
+                if (e.key === 'Escape' && modalOverlay.classList.contains('active')) {
+                    closeModal();
+                    e.preventDefault();
+                }
+
+                // Focus trap in modal
+                if (e.key === 'Tab' && modalOverlay.classList.contains('active')) {
+                    var focusableElements = modalOverlay.querySelectorAll('button, a[href]');
+                    var firstElement = focusableElements[0];
+                    var lastElement = focusableElements[focusableElements.length - 1];
+
+                    if (e.shiftKey) {
+                        if (document.activeElement === firstElement) {
+                            lastElement.focus();
+                            e.preventDefault();
+                        }
+                    } else {
+                        if (document.activeElement === lastElement) {
+                            firstElement.focus();
+                            e.preventDefault();
+                        }
+                    }
+                }
+
+                // Enter activates skip button
+                if (e.key === 'Enter' && document.activeElement === skipButton && !skipButton.disabled) {
+                    skipButton.click();
+                }
+            });
+
+            subscribeButton.addEventListener('click', function() {
+                autoRedirectEnabled = false;
+            });
+
+            // Initial progress update
+            updateProgress();
+        })();
+    </script>
+</body>
+</html>

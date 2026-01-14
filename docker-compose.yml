@@ -1,0 +1,154 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15-alpine
+    container_name: link19-postgres
+    environment:
+      POSTGRES_DB: link19
+      POSTGRES_USER: link19
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U link19"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - link19-network
+
+  # Redis Cache
+  redis:
+    image: redis:7-alpine
+    container_name: link19-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - link19-network
+
+  # Database Migrator (runs once)
+  migrator:
+    build:
+      context: .
+      target: migrator
+    container_name: link19-migrator
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      POSTGRES_URL: postgres://link19:${POSTGRES_PASSWORD}@postgres:5432/link19?sslmode=disable
+      REDIS_URL: redis:6379
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - link19-network
+
+  # API Service
+  api:
+    build:
+      context: .
+      target: api
+    container_name: link19-api
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      POSTGRES_URL: postgres://link19:${POSTGRES_PASSWORD}@postgres:5432/link19?sslmode=disable
+      REDIS_URL: redis:6379
+      API_PORT: 8080
+      DOMAIN: ${DOMAIN:-localhost:8080}
+      ENV: ${ENV:-production}
+      GOOGLE_SAFE_BROWSING_API_KEY: ${GOOGLE_SAFE_BROWSING_API_KEY:-}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+      SUBSCRIPTION_PRICE_MONTHLY: ${SUBSCRIPTION_PRICE_MONTHLY:-19}
+      SUBSCRIPTION_PRICE_YEARLY: ${SUBSCRIPTION_PRICE_YEARLY:-190}
+      INTERSTITIAL_ENABLED: ${INTERSTITIAL_ENABLED:-true}
+      INTERSTITIAL_DELAY: ${INTERSTITIAL_DELAY:-10}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-link19_bot}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # Anti-Abuse System
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:-}
+      TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:-}
+      NONCE_SECRET_KEY: ${NONCE_SECRET_KEY:-}
+      PHISHTANK_API_KEY: ${PHISHTANK_API_KEY:-}
+      # Alerting & Security
+      TELEGRAM_ALERT_BOT_TOKEN: ${TELEGRAM_ALERT_BOT_TOKEN:-}
+      TELEGRAM_ALERT_CHANNEL: ${TELEGRAM_ALERT_CHANNEL:-}
+      WARNING_SECRET_KEY: ${WARNING_SECRET_KEY:-}
+      # Human Challenge (Under Attack Mode)
+      CHALLENGE_ENABLED: ${CHALLENGE_ENABLED:-false}
+      CHALLENGE_SECRET_KEY: ${CHALLENGE_SECRET_KEY:-}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrator:
+        condition: service_completed_successfully
+    restart: unless-stopped
+    networks:
+      - link19-network
+
+  # Caddy - Automatic HTTPS
+  caddy:
+    image: caddy:2-alpine
+    container_name: link19-caddy
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - link19-network
+
+  # Telegram Bot Service
+  bot:
+    build:
+      context: .
+      target: bot
+    container_name: link19-bot
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      POSTGRES_URL: postgres://link19:${POSTGRES_PASSWORD}@postgres:5432/link19?sslmode=disable
+      REDIS_URL: redis:6379
+      API_PORT: 8080
+      DOMAIN: ${DOMAIN:-localhost:8080}
+      ENV: ${ENV:-production}
+      FREE_TIER_LINKS: ${FREE_TIER_LINKS:-5}
+      FREE_TIER_CLICKS: ${FREE_TIER_CLICKS:-100}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      api:
+        condition: service_started
+    restart: unless-stopped
+    networks:
+      - link19-network
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  link19-network:
+    driver: bridge

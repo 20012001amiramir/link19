@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link19 - Проверка безопасности</title>
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 16px;
+            padding: 48px;
+            max-width: 450px;
+            width: 90%;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+
+        .logo {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+            margin-bottom: 32px;
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #fff;
+        }
+
+        .description {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 1rem;
+            line-height: 1.6;
+            margin-bottom: 32px;
+        }
+
+        .turnstile-wrapper {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 24px;
+            min-height: 65px;
+        }
+
+        .loading {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: rgba(239, 68, 68, 0.2);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 24px;
+            display: none;
+        }
+
+        .info {
+            font-size: 0.8rem;
+            color: rgba(255, 255, 255, 0.4);
+            margin-top: 24px;
+        }
+
+        .info a {
+            color: rgba(255, 255, 255, 0.6);
+            text-decoration: none;
+        }
+
+        .info a:hover {
+            text-decoration: underline;
+        }
+
+        /* Hidden form */
+        #verifyForm {
+            display: none;
+        }
+
+        /* Success state */
+        .success {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            color: #86efac;
+            font-size: 1rem;
+            margin-bottom: 24px;
+        }
+
+        .success svg {
+            width: 24px;
+            height: 24px;
+        }
+
+        .redirecting {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">Link19</div>
+        <div class="subtitle">link19.ru</div>
+
+        <h1>Проверка безопасности</h1>
+        <p class="description">
+            Подтвердите, что вы человек, чтобы продолжить.
+            Это помогает защитить сайт от автоматических атак.
+        </p>
+
+        <div class="error" id="error">
+            Проверка не пройдена. Попробуйте ещё раз.
+        </div>
+
+        <div class="success" id="success">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+            <span>Проверка пройдена!</span>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <span>Загрузка проверки...</span>
+        </div>
+
+        <div class="turnstile-wrapper" id="turnstileWrapper" style="display: none;">
+            <div class="cf-turnstile"
+                 data-sitekey="{{.SiteKey}}"
+                 data-callback="onTurnstileSuccess"
+                 data-error-callback="onTurnstileError"
+                 data-theme="dark"
+                 data-language="ru">
+            </div>
+        </div>
+
+        <p class="redirecting" id="redirecting" style="display: none;">
+            Перенаправление...
+        </p>
+
+        <form id="verifyForm" method="POST" action="/verify-human">
+            <input type="hidden" name="cf-turnstile-response" id="turnstileToken">
+            <input type="hidden" name="return_url" value="{{.ReturnURL}}">
+        </form>
+
+        <p class="info">
+            Проверка осуществляется с помощью <a href="https://www.cloudflare.com/products/turnstile/" target="_blank">Cloudflare Turnstile</a>
+        </p>
+    </div>
+
+    <script>
+        // Show turnstile after script loads
+        window.onTurnstileLoad = function() {
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('turnstileWrapper').style.display = 'flex';
+        };
+
+        // Called when Turnstile is solved successfully
+        function onTurnstileSuccess(token) {
+            document.getElementById('turnstileWrapper').style.display = 'none';
+            document.getElementById('success').style.display = 'flex';
+            document.getElementById('redirecting').style.display = 'block';
+
+            // Submit the form
+            document.getElementById('turnstileToken').value = token;
+            document.getElementById('verifyForm').submit();
+        }
+
+        // Called on Turnstile error
+        function onTurnstileError() {
+            document.getElementById('error').style.display = 'block';
+        }
+
+        // Check if Turnstile script loaded
+        setTimeout(function() {
+            if (typeof turnstile === 'undefined') {
+                document.getElementById('loading').innerHTML =
+                    '<span style="color: #fca5a5;">Не удалось загрузить проверку. Обновите страницу.</span>';
+            } else {
+                onTurnstileLoad();
+            }
+        }, 3000);
+    </script>
+</body>
+</html>

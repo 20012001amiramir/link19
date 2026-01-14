@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Link19 - Статистика</title>
+    <link rel="stylesheet" href="/webapp/static/css/webapp.css?v=2">
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://tganalytics.xyz/index.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+</head>
+<body>
+    <div id="app">
+        <!-- Header -->
+        <header class="header">
+            <h1>Link<span class="text-accent">19</span></h1>
+            <div class="user-info" id="userInfo"></div>
+        </header>
+
+        <!-- Navigation tabs -->
+        <nav class="tabs">
+            <button class="tab active" data-tab="overview">Обзор</button>
+            <button class="tab" data-tab="links">Ссылки</button>
+            <button class="tab" data-tab="campaigns">UTM</button>
+            <button class="tab" data-tab="settings">⚙️</button>
+        </nav>
+
+        <!-- Overview Tab -->
+        <section id="overview" class="tab-content active">
+            <!-- Period Switcher -->
+            <div id="periodSwitcher" class="period-switcher">
+                <button class="period-btn" data-period="today">Сегодня</button>
+                <button class="period-btn active" data-period="week">Неделя</button>
+                <button class="period-btn" data-period="month">Месяц</button>
+                <span class="period-note">(UTC)</span>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="totalLinks">-</div>
+                    <div class="stat-label">Ссылок</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="totalClicks">-</div>
+                    <div class="stat-label">Кликов</div>
+                </div>
+                <div class="stat-card subscription" id="subCard">
+                    <div class="stat-value" id="subType">-</div>
+                    <div class="stat-label">Подписка</div>
+                    <div class="stat-sublabel" id="subExpires"></div>
+                </div>
+            </div>
+
+            <!-- Recent Events -->
+            <div class="section">
+                <h2>События <span id="eventsBadge" class="events-badge" style="display:none;">0</span> <a href="#" id="viewAllEvents" class="view-all">Все &rarr;</a></h2>
+                <div id="recentEvents" class="events-list"></div>
+            </div>
+
+            <div class="section">
+                <h2>Топ ссылки</h2>
+                <div id="topLinks" class="links-list"></div>
+            </div>
+        </section>
+
+        <!-- Links Tab -->
+        <section id="links" class="tab-content">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="Поиск по ссылкам или домену...">
+            </div>
+
+            <!-- Tag chips -->
+            <div id="tagChips" class="tag-chips"></div>
+
+            <div class="filter-bar">
+                <span class="filter-chip" data-status="active">Активные</span>
+                <span class="filter-chip" data-status="blocked">Заблокированные</span>
+                <span class="filter-chip" data-status="expired">Истекшие</span>
+                <select id="sortSelect" class="sort-select">
+                    <option value="created">По дате</option>
+                    <option value="clicks">По кликам</option>
+                </select>
+                <button id="exportBtn" class="export-btn" title="Экспорт CSV">📤</button>
+            </div>
+            <div id="linksList" class="links-list"></div>
+            <div id="pagination" class="pagination" style="display:none;">
+                <button class="page-btn" id="prevPage">&larr;</button>
+                <span class="page-info" id="pageInfo">Страница 1 из 1</span>
+                <button class="page-btn" id="nextPage">&rarr;</button>
+            </div>
+        </section>
+
+        <!-- Settings Tab -->
+        <section id="settings" class="tab-content">
+            <div id="settingsContent">
+                <div class="skeleton-list">
+                    <div class="skeleton-item">
+                        <div class="skeleton-line w-60"></div>
+                        <div class="skeleton-line w-40"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Campaigns Tab (UTM Analytics) -->
+        <section id="campaigns" class="tab-content">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="campaignClicks">-</div>
+                    <div class="stat-label">UTM кликов</div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Топ кампании</h2>
+                <div id="topCampaigns" class="breakdown-list">
+                    <div class="skeleton-list">
+                        <div class="skeleton-item"><div class="skeleton-line w-60"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Топ источники</h2>
+                <div id="topSources" class="breakdown-list">
+                    <div class="skeleton-list">
+                        <div class="skeleton-item"><div class="skeleton-line w-60"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>Топ medium</h2>
+                <div id="topMediums" class="breakdown-list">
+                    <div class="skeleton-list">
+                        <div class="skeleton-item"><div class="skeleton-line w-60"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <h2>UTM шаблоны</h2>
+                <div id="utmTemplates" class="templates-grid"></div>
+                <button id="createTemplateBtn" class="btn btn-secondary btn-full" style="margin-top: 12px;">
+                    + Создать шаблон
+                </button>
+            </div>
+        </section>
+
+        <!-- Link Details Modal -->
+        <div id="linkModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 id="modalTitle">Статистика</h2>
+                    <button class="close-btn" id="closeModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="link-url" id="modalUrl"></div>
+
+                    <div class="stats-row">
+                        <div class="stat-mini">
+                            <span class="stat-num" id="modalTotalClicks">0</span>
+                            <span class="stat-lbl">Всего</span>
+                        </div>
+                        <div class="stat-mini">
+                            <span class="stat-num" id="modalUniqueClicks">0</span>
+                            <span class="stat-lbl">Уникальных</span>
+                        </div>
+                        <div class="stat-mini quality-na">
+                            <span class="stat-num" id="modalQualityScore">N/A</span>
+                            <span class="stat-lbl">Качество</span>
+                        </div>
+                    </div>
+
+                    <div class="chart-container">
+                        <h3>Клики по дням</h3>
+                        <canvas id="clicksChart"></canvas>
+                    </div>
+
+                    <div class="chart-container">
+                        <h3>Платформы</h3>
+                        <canvas id="platformChart"></canvas>
+                    </div>
+
+                    <div class="referrer-list">
+                        <h3>Источники</h3>
+                        <div id="referrerList"></div>
+                    </div>
+
+                    <!-- UTM Tracking URLs Generator -->
+                    <div class="utm-generator">
+                        <h3>Tracking URLs</h3>
+                        <div class="utm-template-select">
+                            <select id="utmTemplateSelect">
+                                <option value="">Выберите шаблон...</option>
+                            </select>
+                            <button type="button" id="generateUtmBtn" class="btn btn-secondary">Создать</button>
+                        </div>
+                        <div id="generatedUtmUrl" class="generated-url" style="display:none;">
+                            <input type="text" id="utmUrlInput" readonly>
+                            <button type="button" id="copyUtmUrl" class="btn btn-primary">📋</button>
+                        </div>
+                    </div>
+
+                    <!-- Campaign Stats -->
+                    <div class="campaign-stats" id="campaignStatsSection" style="display:none;">
+                        <h3>UTM Статистика</h3>
+                        <div class="stat-mini campaign-total">
+                            <span class="stat-num" id="modalCampaignClicks">0</span>
+                            <span class="stat-lbl">UTM кликов</span>
+                        </div>
+                        <div class="campaign-breakdown">
+                            <h4>По кампаниям</h4>
+                            <div id="modalByCampaign" class="breakdown-list compact"></div>
+                        </div>
+                        <div class="campaign-breakdown">
+                            <h4>По источникам</h4>
+                            <div id="modalBySource" class="breakdown-list compact"></div>
+                        </div>
+                    </div>
+
+                    <!-- Geo Stats (Sprint 3) -->
+                    <div class="geo-stats" style="display:none;">
+                        <h3>География</h3>
+                        <div id="countryList" class="country-list"></div>
+                    </div>
+
+                    <!-- QR Code (Sprint 3) -->
+                    <div class="qr-section" style="display:none;">
+                        <h3>QR-код</h3>
+                        <div class="qr-container">
+                            <canvas id="qrCanvas"></canvas>
+                        </div>
+                        <div class="qr-actions">
+                            <button class="btn btn-secondary" id="downloadQr">Скачать PNG</button>
+                        </div>
+                    </div>
+
+                    <div class="modal-actions">
+                        <button class="btn btn-secondary" id="editLink">Редактировать</button>
+                        <button class="btn btn-danger" id="deleteLink">Удалить ссылку</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Create Link Modal (Sprint 3) -->
+        <div id="createModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Создать ссылку</h2>
+                    <button class="close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="createLinkForm">
+                        <div class="form-group">
+                            <label for="createLongUrl">URL</label>
+                            <input type="url" id="createLongUrl" placeholder="https://example.com/page" required>
+                        </div>
+
+                        <details class="smart-link-section">
+                            <summary>Smart Link (iOS/Android)</summary>
+                            <div class="form-group">
+                                <label for="createIosUrl">iOS URL</label>
+                                <input type="url" id="createIosUrl" placeholder="https://apps.apple.com/...">
+                            </div>
+                            <div class="form-group">
+                                <label for="createAndroidUrl">Android URL</label>
+                                <input type="url" id="createAndroidUrl" placeholder="https://play.google.com/...">
+                            </div>
+                        </details>
+
+                        <details class="geo-section">
+                            <summary>Гео-таргетинг</summary>
+                            <p class="geo-hint">Приоритет: Гео → Платформа → По умолчанию</p>
+                            <div class="geo-add-row">
+                                <select id="createGeoSelect" class="geo-select">
+                                    <option value="">Выберите страну...</option>
+                                </select>
+                                <button type="button" id="addCreateGeo" class="btn btn-secondary btn-small">+</button>
+                            </div>
+                            <div id="createGeoList" class="geo-list">
+                                <div class="geo-empty">Нет гео-таргетов</div>
+                            </div>
+                        </details>
+
+                        <button type="submit" class="btn btn-primary btn-full">Создать</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Edit Link Modal (Sprint 3) -->
+        <div id="editModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Редактировать</h2>
+                    <button class="close-btn">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="editLinkForm">
+                        <div class="form-group">
+                            <label for="editLongUrl">URL</label>
+                            <input type="url" id="editLongUrl" placeholder="https://example.com/page" required>
+                        </div>
+
+                        <details class="smart-link-section">
+                            <summary>Smart Link (iOS/Android)</summary>
+                            <div class="form-group">
+                                <label for="editIosUrl">iOS URL</label>
+                                <input type="url" id="editIosUrl" placeholder="https://apps.apple.com/...">
+                            </div>
+                            <div class="form-group">
+                                <label for="editAndroidUrl">Android URL</label>
+                                <input type="url" id="editAndroidUrl" placeholder="https://play.google.com/...">
+                            </div>
+                        </details>
+
+                        <details class="geo-section">
+                            <summary>Гео-таргетинг</summary>
+                            <p class="geo-hint">Приоритет: Гео → Платформа → По умолчанию</p>
+                            <div class="geo-add-row">
+                                <select id="editGeoSelect" class="geo-select">
+                                    <option value="">Выберите страну...</option>
+                                </select>
+                                <button type="button" id="addEditGeo" class="btn btn-secondary btn-small">+</button>
+                            </div>
+                            <div id="editGeoList" class="geo-list">
+                                <div class="geo-empty">Нет гео-таргетов</div>
+                            </div>
+                        </details>
+
+                        <button type="submit" class="btn btn-primary btn-full">Сохранить</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Events Modal -->
+        <div id="eventsModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Все события</h2>
+                    <button class="close-btn" id="closeEventsModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div id="allEventsList" class="events-list"></div>
+                    <div id="loadMoreEvents" class="load-more" style="display:none;">
+                        <button id="loadMoreEventsBtn">Загрузить ещё</button>
+                    </div>
+                    <div id="eventsEmpty" class="empty-state small" style="display:none;">Нет событий</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- UTM Template Modal -->
+        <div id="templateModal" class="modal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Создать UTM шаблон</h2>
+                    <button class="close-btn" id="closeTemplateModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <form id="createTemplateForm">
+                        <div class="form-group">
+                            <label for="templateName">Название</label>
+                            <input type="text" id="templateName" placeholder="Мой шаблон" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="templateSource">utm_source</label>
+                            <input type="text" id="templateSource" placeholder="telegram">
+                        </div>
+                        <div class="form-group">
+                            <label for="templateMedium">utm_medium</label>
+                            <input type="text" id="templateMedium" placeholder="social">
+                        </div>
+                        <div class="form-group">
+                            <label for="templateCampaign">utm_campaign</label>
+                            <input type="text" id="templateCampaign" placeholder="promo">
+                        </div>
+                        <div class="form-group">
+                            <label for="templateContent">utm_content (опционально)</label>
+                            <input type="text" id="templateContent" placeholder="">
+                        </div>
+                        <div class="form-group">
+                            <label for="templateTerm">utm_term (опционально)</label>
+                            <input type="text" id="templateTerm" placeholder="">
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-full">Создать</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Premium Modal -->
+        <div id="premiumModal" class="modal">
+            <div class="modal-content premium-modal">
+                <div class="modal-header">
+                    <h2>Premium</h2>
+                    <button class="close-btn" id="closePremiumModal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="premium-hero">
+                        <div class="premium-icon">&#9733;</div>
+                        <p class="premium-tagline">Разблокируй полный потенциал Link19</p>
+                    </div>
+
+                    <div class="premium-features">
+                        <div class="premium-feature">
+                            <span class="feature-icon">&#8734;</span>
+                            <div class="feature-text">
+                                <strong>Безлимитные ссылки</strong>
+                                <span>Создавай сколько угодно</span>
+                            </div>
+                        </div>
+                        <div class="premium-feature">
+                            <span class="feature-icon">&#128202;</span>
+                            <div class="feature-text">
+                                <strong>Расширенная аналитика</strong>
+                                <span>Детальная статистика кликов</span>
+                            </div>
+                        </div>
+                        <div class="premium-feature">
+                            <span class="feature-icon">&#127919;</span>
+                            <div class="feature-text">
+                                <strong>Smart Links</strong>
+                                <span>iOS, Android, Гео-таргетинг</span>
+                            </div>
+                        </div>
+                        <div class="premium-feature">
+                            <span class="feature-icon">&#128279;</span>
+                            <div class="feature-text">
+                                <strong>UTM шаблоны</strong>
+                                <span>Быстрое создание tracking URLs</span>
+                            </div>
+                        </div>
+                        <div class="premium-feature">
+                            <span class="feature-icon">&#9202;</span>
+                            <div class="feature-text">
+                                <strong>Вечные ссылки</strong>
+                                <span>Без срока истечения</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="premium-plans">
+                        <button class="premium-plan" data-plan="monthly">
+                            <div class="plan-price">
+                                <span class="stars-icon">&#11088;</span>
+                                <span class="price-value">19</span>
+                                <span class="price-period">Stars</span>
+                            </div>
+                            <div class="plan-name">Месяц</div>
+                        </button>
+                        <button class="premium-plan popular" data-plan="yearly">
+                            <div class="plan-badge">-56%</div>
+                            <div class="plan-price">
+                                <span class="stars-icon">&#11088;</span>
+                                <span class="price-value">100</span>
+                                <span class="price-period">Stars</span>
+                            </div>
+                            <div class="plan-name">Год</div>
+                        </button>
+                    </div>
+
+                    <p class="premium-note">Оплата через Telegram Stars</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Permission Modal -->
+        <div id="notifyPermissionModal" class="modal">
+            <div class="modal-content notify-permission-modal">
+                <div class="notify-permission-icon">&#128276;</div>
+                <h2>Уведомления</h2>
+                <p class="notify-permission-text">
+                    Хотите получать уведомления о кликах, достижениях и важных событиях по вашим ссылкам?
+                </p>
+                <div class="notify-permission-buttons">
+                    <button class="btn btn-primary" id="notifyPermissionYes">Да, включить</button>
+                    <button class="btn btn-secondary" id="notifyPermissionNo">Нет, спасибо</button>
+                </div>
+                <p class="notify-permission-hint">Вы всегда можете изменить это в настройках</p>
+            </div>
+        </div>
+
+        <!-- Loading overlay -->
+        <div id="loading" class="loading">
+            <div class="spinner"></div>
+        </div>
+    </div>
+
+    <script src="/webapp/static/js/app.js?v=6"></script>
+</body>
+</html>

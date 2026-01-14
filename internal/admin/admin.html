@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Link19 Admin Panel</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0a0a0a; color: #fff; min-height: 100vh; }
+
+        /* Header */
+        .header { background: #141414; border-bottom: 1px solid #333; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; }
+        .header h1 { font-size: 1.25rem; }
+        .header-actions { display: flex; gap: 1rem; align-items: center; }
+        .btn { padding: 0.5rem 1rem; border-radius: 6px; border: none; cursor: pointer; font-size: 0.875rem; transition: all 0.2s; }
+        .btn-primary { background: #0088cc; color: #fff; }
+        .btn-primary:hover { background: #0077b3; }
+        .btn-secondary { background: #333; color: #fff; }
+        .btn-secondary:hover { background: #444; }
+        .btn-danger { background: #dc3545; color: #fff; }
+        .btn-danger:hover { background: #c82333; }
+        .btn-success { background: #28a745; color: #fff; }
+        .btn-success:hover { background: #218838; }
+        .btn-warning { background: #ffc107; color: #000; }
+        .btn-warning:hover { background: #e0a800; }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 0; background: #141414; border-bottom: 1px solid #333; padding: 0 2rem; }
+        .tab { padding: 1rem 1.5rem; cursor: pointer; border-bottom: 2px solid transparent; color: #888; }
+        .tab:hover { color: #fff; }
+        .tab.active { color: #0088cc; border-bottom-color: #0088cc; }
+
+        /* Content */
+        .content { padding: 1.5rem 2rem; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        /* Filters */
+        .filters { display: flex; gap: 1rem; margin-bottom: 1rem; flex-wrap: wrap; align-items: center; }
+        .search-input { padding: 0.5rem 1rem; background: #1a1a1a; border: 1px solid #333; border-radius: 6px; color: #fff; min-width: 250px; }
+        .search-input:focus { outline: none; border-color: #0088cc; }
+        .filter-select { padding: 0.5rem 1rem; background: #1a1a1a; border: 1px solid #333; border-radius: 6px; color: #fff; }
+
+        /* Bulk Actions Bar */
+        .bulk-bar { display: none; background: #1a1a1a; border: 1px solid #333; border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1rem; align-items: center; gap: 1rem; }
+        .bulk-bar.active { display: flex; }
+        .bulk-bar .selected-count { color: #0088cc; font-weight: 500; }
+        .bulk-bar .bulk-actions { display: flex; gap: 0.5rem; margin-left: auto; }
+
+        /* Table */
+        .table-container { background: #141414; border-radius: 8px; border: 1px solid #333; overflow: hidden; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 0.75rem 1rem; text-align: left; border-bottom: 1px solid #333; }
+        th { background: #1a1a1a; font-weight: 500; color: #888; font-size: 0.75rem; text-transform: uppercase; }
+        tr:hover { background: #1a1a1a; }
+        tr:last-child td { border-bottom: none; }
+
+        /* Checkbox */
+        .checkbox { width: 18px; height: 18px; cursor: pointer; accent-color: #0088cc; }
+
+        /* Status Badge */
+        .badge { display: inline-block; padding: 0.25rem 0.5rem; border-radius: 4px; font-size: 0.75rem; font-weight: 500; }
+        .badge-active { background: #28a74520; color: #28a745; }
+        .badge-expiring { background: #ffc10720; color: #ffc107; }
+        .badge-expired { background: #6c757d20; color: #6c757d; }
+        .badge-blocked { background: #dc354520; color: #dc3545; }
+        .badge-quarantined { background: #ff8c0020; color: #ff8c00; }
+        .badge-deleted { background: #6c757d20; color: #6c757d; }
+        .badge-premium { background: #0088cc20; color: #0088cc; }
+        .badge-free { background: #6c757d20; color: #6c757d; }
+
+        /* Risk Score Indicator */
+        .risk-score { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 4px; font-size: 0.75rem; font-weight: 500; }
+        .risk-low { background: #28a74520; color: #28a745; }
+        .risk-medium { background: #ffc10720; color: #ffc107; }
+        .risk-high { background: #dc354520; color: #dc3545; }
+
+        /* Smart link badge */
+        .smart-badge { display: inline-block; padding: 2px 6px; background: #0088cc20; color: #0088cc; border-radius: 4px; font-size: 0.65rem; font-weight: 600; margin-left: 6px; cursor: help; position: relative; text-transform: uppercase; }
+        .smart-badge .smart-tooltip { display: none; position: absolute; bottom: 130%; left: 0; background: #1a1a1a; color: #fff; padding: 10px 14px; border-radius: 6px; font-size: 0.75rem; font-weight: 400; white-space: nowrap; z-index: 1000; box-shadow: 0 4px 16px rgba(0,0,0,0.5); border: 1px solid #333; min-width: 220px; text-transform: none; }
+        .smart-badge:hover .smart-tooltip { display: block; }
+        .smart-tooltip .st-row { margin: 6px 0; display: flex; }
+        .smart-tooltip .st-label { color: #888; width: 70px; flex-shrink: 0; }
+        .smart-tooltip .st-value { color: #0088cc; word-break: break-all; }
+        .smart-tooltip .st-section { margin-top: 10px; padding-top: 8px; border-top: 1px solid #333; }
+        .smart-tooltip .st-section .st-label { color: #28a745; font-weight: 600; }
+
+        /* Info tooltip */
+        .info-tooltip { position: relative; display: inline-block; cursor: help; margin-left: 4px; }
+        .info-tooltip .tooltip-text { display: none; position: absolute; bottom: 130%; left: 0; background: #1a1a1a; color: #fff; padding: 10px 14px; border-radius: 6px; font-size: 0.75rem; white-space: pre-wrap; max-width: 300px; z-index: 1000; box-shadow: 0 4px 16px rgba(0,0,0,0.5); border: 1px solid #333; }
+        .info-tooltip:hover .tooltip-text { display: block; }
+
+        /* Time Remaining */
+        .time-remaining { font-size: 0.875rem; color: #888; }
+        .time-remaining.urgent { color: #ffc107; }
+        .time-remaining.expired { color: #dc3545; }
+
+        /* Actions */
+        .actions { display: flex; gap: 0.5rem; }
+        .action-btn { padding: 0.25rem 0.5rem; background: transparent; border: 1px solid #333; border-radius: 4px; color: #888; cursor: pointer; font-size: 0.75rem; }
+        .action-btn:hover { background: #333; color: #fff; }
+        .action-btn.danger:hover { background: #dc3545; border-color: #dc3545; }
+
+        /* Link URL */
+        .url-cell { max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .short-code { color: #0088cc; font-family: monospace; text-decoration: none; }
+        .short-code:hover { text-decoration: underline; }
+
+        /* Pagination */
+        .pagination { display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding: 1rem; background: #141414; border-radius: 8px; border: 1px solid #333; }
+        .page-info { color: #888; font-size: 0.875rem; }
+        .page-buttons { display: flex; gap: 0.5rem; }
+
+        /* Modal */
+        .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; }
+        .modal-overlay.active { display: flex; }
+        .modal { background: #141414; border-radius: 12px; border: 1px solid #333; padding: 1.5rem; width: 100%; max-width: 500px; }
+        .modal h2 { font-size: 1.25rem; margin-bottom: 1rem; }
+        .modal-body { margin-bottom: 1.5rem; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+        /* Form */
+        .form-group { margin-bottom: 1rem; }
+        .form-group label { display: block; margin-bottom: 0.5rem; color: #888; font-size: 0.875rem; }
+        .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 0.75rem; background: #0a0a0a; border: 1px solid #333; border-radius: 6px; color: #fff; }
+        .form-group input:focus, .form-group textarea:focus, .form-group select:focus { outline: none; border-color: #0088cc; }
+        .form-group textarea { min-height: 100px; resize: vertical; }
+
+        /* Radio Group */
+        .radio-group { display: flex; gap: 1rem; }
+        .radio-item { display: flex; align-items: center; gap: 0.5rem; cursor: pointer; }
+        .radio-item input[type="radio"] { accent-color: #0088cc; }
+
+        /* Loading */
+        .loading { text-align: center; padding: 2rem; color: #888; }
+
+        /* Empty State */
+        .empty-state { text-align: center; padding: 3rem; color: #888; }
+
+        /* Toast */
+        .toast { position: fixed; bottom: 2rem; right: 2rem; background: #141414; border: 1px solid #333; padding: 1rem 1.5rem; border-radius: 8px; z-index: 1001; transform: translateY(100px); opacity: 0; transition: all 0.3s; }
+        .toast.show { transform: translateY(0); opacity: 1; }
+        .toast.success { border-color: #28a745; }
+        .toast.error { border-color: #dc3545; }
+
+        /* Skeleton Loading Animation */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, #1a1a1a 25%, #252525 50%, #1a1a1a 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 4px;
+        }
+
+        .skeleton-row {
+            display: flex;
+            gap: 1rem;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid #333;
+        }
+
+        .skeleton-cell {
+            height: 20px;
+        }
+
+        .skeleton-checkbox { width: 18px; height: 18px; border-radius: 4px; }
+        .skeleton-code { width: 80px; }
+        .skeleton-url { flex: 1; max-width: 300px; }
+        .skeleton-badge { width: 60px; }
+        .skeleton-time { width: 100px; }
+        .skeleton-clicks { width: 50px; }
+        .skeleton-actions { width: 120px; }
+
+        /* Modal Animation */
+        @keyframes modalSlideIn {
+            from { transform: scale(0.95) translateY(10px); opacity: 0; }
+            to { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        @keyframes modalSlideOut {
+            from { transform: scale(1) translateY(0); opacity: 1; }
+            to { transform: scale(0.95) translateY(10px); opacity: 0; }
+        }
+
+        .modal-overlay {
+            backdrop-filter: blur(4px);
+        }
+
+        .modal-overlay.active .modal {
+            animation: modalSlideIn 0.2s ease forwards;
+        }
+
+        .modal-overlay.closing .modal {
+            animation: modalSlideOut 0.15s ease forwards;
+        }
+
+        /* Focus indicators */
+        :focus-visible {
+            outline: 2px solid #0088cc;
+            outline-offset: 2px;
+        }
+
+        /* Progress bar for bulk operations */
+        .progress-container {
+            width: 100%;
+            background: #1a1a1a;
+            border-radius: 4px;
+            overflow: hidden;
+            height: 8px;
+            margin-top: 1rem;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #0088cc, #00a8e8);
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 0.5rem;
+            font-size: 0.875rem;
+            color: #888;
+        }
+
+        /* Reduced motion support */
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
+
+        /* Version Badge */
+        .version-badge {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            color: #888;
+            font-family: monospace;
+        }
+
+        /* Warning Text */
+        .warning-text {
+            background: #ffc10720;
+            border: 1px solid #ffc107;
+            padding: 0.75rem;
+            border-radius: 6px;
+            margin-bottom: 1rem;
+            color: #ffc107;
+        }
+
+        /* Update Steps List */
+        .update-steps {
+            margin: 1rem 0;
+            padding-left: 1.5rem;
+            color: #ccc;
+        }
+        .update-steps li {
+            margin: 0.5rem 0;
+        }
+
+        /* Operation Log */
+        .operation-log {
+            background: #0a0a0a;
+            border: 1px solid #333;
+            border-radius: 6px;
+            padding: 1rem;
+            font-family: monospace;
+            font-size: 0.75rem;
+            max-height: 200px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            color: #28a745;
+            margin-top: 1rem;
+        }
+
+        /* Tab Badge */
+        .tab-badge {
+            background: #dc3545;
+            color: #fff;
+            font-size: 0.7rem;
+            padding: 0.1rem 0.4rem;
+            border-radius: 10px;
+            margin-left: 0.25rem;
+        }
+        .tab-badge:empty { display: none; }
+
+        /* Panel */
+        .panel {
+            background: #141414;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+        .panel h3 {
+            margin: 0 0 1rem 0;
+            font-size: 1rem;
+            color: #888;
+            font-weight: 500;
+        }
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        .panel-header h3 {
+            margin: 0;
+        }
+        .btn-sm {
+            padding: 0.35rem 0.75rem;
+            font-size: 0.8rem;
+        }
+
+        /* Source Health Grid */
+        .source-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+        .source-card {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .source-card.healthy { border-left: 3px solid #28a745; }
+        .source-card.unhealthy { border-left: 3px solid #dc3545; }
+        .source-card .source-name {
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        .source-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .source-card.healthy .source-indicator { background: #28a745; }
+        .source-card.unhealthy .source-indicator { background: #dc3545; }
+        .source-card .source-info {
+            font-size: 0.875rem;
+            color: #888;
+        }
+        .source-card .source-time {
+            font-size: 0.75rem;
+            color: #666;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+        }
+        .stat-card {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #0088cc;
+        }
+        .stat-label {
+            font-size: 0.75rem;
+            color: #888;
+            margin-top: 0.25rem;
+        }
+
+        /* Report Badges */
+        .badge-phishing { background: #dc354520; color: #dc3545; }
+        .badge-malware { background: #dc354520; color: #dc3545; }
+        .badge-spam { background: #ffc10720; color: #ffc107; }
+        .badge-scam { background: #fd7e1420; color: #fd7e14; }
+        .badge-other { background: #6c757d20; color: #6c757d; }
+        .badge-pending { background: #ffc10720; color: #ffc107; }
+        .badge-valid { background: #28a74520; color: #28a745; }
+        .badge-invalid { background: #6c757d20; color: #6c757d; }
+
+        /* Report Description */
+        .report-description {
+            max-width: 200px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 0.875rem;
+            color: #888;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <h1>Link19 Admin Panel</h1>
+        <div class="header-actions">
+            <span class="version-badge" id="app-version">v...</span>
+            <button class="btn btn-warning" onclick="openRestartModal()">Restart</button>
+            <button class="btn btn-primary" onclick="openUpdateModal()">Update</button>
+            <button class="btn btn-secondary" onclick="openAccountModal()">Account</button>
+            <a href="/admin/logout" class="btn btn-secondary">Logout</a>
+        </div>
+    </header>
+
+    <nav class="tabs">
+        <div class="tab active" data-tab="links">Links</div>
+        <div class="tab" data-tab="users">Users</div>
+        <div class="tab" data-tab="abuse">Abuse <span class="tab-badge" id="abuse-badge"></span></div>
+    </nav>
+
+    <main class="content">
+        <!-- Links Tab -->
+        <div id="links-tab" class="tab-content active">
+            <div class="filters">
+                <input type="search" class="search-input" id="links-search" name="links_search_query" placeholder="Search by code or URL..." autocomplete="nope">
+                <select class="filter-select" id="links-status-filter">
+                    <option value="">All statuses</option>
+                    <option value="active">Active</option>
+                    <option value="expiring_soon">Expiring Soon</option>
+                    <option value="expired">Expired</option>
+                    <option value="blocked">Blocked</option>
+                    <option value="quarantined">Quarantined</option>
+                    <option value="risky">Risky (50+)</option>
+                    <option value="smart">Smart Links</option>
+                    <option value="deleted">Deleted</option>
+                </select>
+                <button class="btn btn-secondary" onclick="exportLinks()">Export CSV</button>
+            </div>
+
+            <div class="bulk-bar" id="links-bulk-bar">
+                <span class="selected-count"><span id="links-selected-count">0</span> selected</span>
+                <div class="bulk-actions">
+                    <button class="btn btn-warning" onclick="bulkExtendLinks()">Extend +48h</button>
+                    <button class="btn btn-danger" onclick="bulkBlockLinks()">Block</button>
+                    <button class="btn btn-success" onclick="bulkUnblockLinks()">Unblock</button>
+                    <button class="btn btn-danger" onclick="bulkDeleteLinks()">Delete</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" class="checkbox" id="links-select-all" onclick="toggleAllLinks()"></th>
+                            <th>Short Code</th>
+                            <th>Destination</th>
+                            <th>User</th>
+                            <th>Status</th>
+                            <th>Risk</th>
+                            <th>Expires</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="links-table-body">
+                        <tr><td colspan="8" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination">
+                <div class="page-info" id="links-page-info">Showing 0-0 of 0</div>
+                <div class="page-buttons">
+                    <button class="btn btn-secondary" id="links-prev-btn" onclick="loadLinksPage(-1)">Prev</button>
+                    <button class="btn btn-secondary" id="links-next-btn" onclick="loadLinksPage(1)">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Users Tab -->
+        <div id="users-tab" class="tab-content">
+            <div class="filters">
+                <input type="search" class="search-input" id="users-search" name="users_search_query" placeholder="Search by ID or username..." autocomplete="nope">
+                <select class="filter-select" id="users-status-filter">
+                    <option value="">All statuses</option>
+                    <option value="active">Active</option>
+                    <option value="blocked">Blocked</option>
+                </select>
+                <select class="filter-select" id="users-plan-filter">
+                    <option value="">All plans</option>
+                    <option value="free">Free</option>
+                    <option value="premium">Premium</option>
+                </select>
+                <button class="btn btn-secondary" onclick="exportUsers()">Export CSV</button>
+            </div>
+
+            <div class="bulk-bar" id="users-bulk-bar">
+                <span class="selected-count"><span id="users-selected-count">0</span> selected</span>
+                <div class="bulk-actions">
+                    <button class="btn btn-danger" onclick="bulkBlockUsers()">Block</button>
+                    <button class="btn btn-success" onclick="bulkUnblockUsers()">Unblock</button>
+                </div>
+            </div>
+
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th><input type="checkbox" class="checkbox" id="users-select-all" onclick="toggleAllUsers()"></th>
+                            <th>Telegram ID</th>
+                            <th>Username</th>
+                            <th>Plan</th>
+                            <th>Links</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="users-table-body">
+                        <tr><td colspan="7" class="loading">Loading...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="pagination">
+                <div class="page-info" id="users-page-info">Showing 0-0 of 0</div>
+                <div class="page-buttons">
+                    <button class="btn btn-secondary" id="users-prev-btn" onclick="loadUsersPage(-1)">Prev</button>
+                    <button class="btn btn-secondary" id="users-next-btn" onclick="loadUsersPage(1)">Next</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Abuse Tab -->
+        <div id="abuse-tab" class="tab-content">
+            <!-- Source Health Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Source Health</h3>
+                    <button class="btn btn-secondary btn-sm" onclick="forceUpdateSources()">Force Update</button>
+                </div>
+                <div class="source-grid" id="source-health">
+                    <div class="source-card skeleton">
+                        <div class="skeleton-cell" style="width: 100px; height: 20px;"></div>
+                    </div>
+                    <div class="source-card skeleton">
+                        <div class="skeleton-cell" style="width: 100px; height: 20px;"></div>
+                    </div>
+                    <div class="source-card skeleton">
+                        <div class="skeleton-cell" style="width: 100px; height: 20px;"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics Panel -->
+            <div class="panel">
+                <h3>Statistics (Last 24h)</h3>
+                <div class="stats-grid" id="abuse-stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-created">-</div>
+                        <div class="stat-label">Links Created</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-blocked">-</div>
+                        <div class="stat-label">Blocked</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-rate">-</div>
+                        <div class="stat-label">Block Rate</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-pending">-</div>
+                        <div class="stat-label">Pending Reports</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pending Reports Panel -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h3>Abuse Reports</h3>
+                    <select class="filter-select" id="reports-status-filter" onchange="loadReports()">
+                        <option value="pending">Pending</option>
+                        <option value="all">All</option>
+                        <option value="valid">Resolved (Valid)</option>
+                        <option value="invalid">Resolved (Invalid)</option>
+                    </select>
+                </div>
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Code</th>
+                                <th>Reason</th>
+                                <th>Description</th>
+                                <th>Reported</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="reports-table-body">
+                            <tr><td colspan="6" class="loading">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination" id="reports-pagination" style="display: none;">
+                    <div class="page-info" id="reports-page-info">Showing 0-0 of 0</div>
+                    <div class="page-buttons">
+                        <button class="btn btn-secondary" id="reports-prev-btn" onclick="loadReportsPage(-1)">Prev</button>
+                        <button class="btn btn-secondary" id="reports-next-btn" onclick="loadReportsPage(1)">Next</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Edit Link Modal -->
+    <div class="modal-overlay" id="edit-link-modal">
+        <div class="modal">
+            <h2>Edit Link</h2>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>Short Code</label>
+                    <input type="text" id="edit-link-code" readonly style="opacity: 0.5;">
+                </div>
+                <div class="form-group">
+                    <label>Destination URL</label>
+                    <input type="url" id="edit-link-url" placeholder="https://example.com">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('edit-link-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="saveEditLink()">Save</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Block User Modal -->
+    <div class="modal-overlay" id="block-user-modal">
+        <div class="modal">
+            <h2>Block User</h2>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>User: <strong id="block-user-name"></strong></label>
+                </div>
+                <div class="form-group">
+                    <label>Block Type</label>
+                    <div class="radio-group">
+                        <label class="radio-item">
+                            <input type="radio" name="block-type" value="soft" checked>
+                            <span>Soft (can't create new links)</span>
+                        </label>
+                        <label class="radio-item">
+                            <input type="radio" name="block-type" value="full">
+                            <span>Full (links stop working)</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Reason</label>
+                    <textarea id="block-user-reason" placeholder="Reason for blocking..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('block-user-modal')">Cancel</button>
+                <button class="btn btn-danger" onclick="saveBlockUser()">Block</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Grant Premium Modal -->
+    <div class="modal-overlay" id="premium-modal">
+        <div class="modal">
+            <h2>Grant Premium</h2>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>User: <strong id="premium-user-name"></strong></label>
+                </div>
+                <div class="form-group">
+                    <label>Duration</label>
+                    <select id="premium-duration">
+                        <option value="7">1 Week</option>
+                        <option value="30" selected>1 Month</option>
+                        <option value="90">3 Months</option>
+                        <option value="365">1 Year</option>
+                        <option value="lifetime">Lifetime (Forever)</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('premium-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="saveGrantPremium()">Grant Premium</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal">
+            <h2 id="confirm-title">Confirm Action</h2>
+            <div class="modal-body">
+                <p id="confirm-message"></p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('confirm-modal')">Cancel</button>
+                <button class="btn btn-danger" id="confirm-btn" onclick="confirmAction()">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Restart Confirmation Modal -->
+    <div class="modal-overlay" id="restart-modal">
+        <div class="modal">
+            <h2>Restart Server</h2>
+            <div class="modal-body">
+                <p class="warning-text">
+                    <strong>Warning:</strong> This will restart Docker containers.
+                    The service will be temporarily unavailable.
+                </p>
+                <p>Are you sure you want to restart?</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('restart-modal')">Cancel</button>
+                <button class="btn btn-warning" onclick="performRestart()">Restart Server</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Update Confirmation Modal -->
+    <div class="modal-overlay" id="update-modal">
+        <div class="modal">
+            <h2>Update Server</h2>
+            <div class="modal-body">
+                <p class="warning-text">
+                    <strong>Warning:</strong> This will:
+                </p>
+                <ul class="update-steps">
+                    <li>Pull latest code from git</li>
+                    <li>Increment version number</li>
+                    <li>Rebuild Docker containers</li>
+                    <li>Restart all services</li>
+                </ul>
+                <p>The service will be temporarily unavailable during update.</p>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('update-modal')">Cancel</button>
+                <button class="btn btn-primary" onclick="performUpdate()">Update Server</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Account Settings Modal -->
+    <div class="modal-overlay" id="account-modal">
+        <div class="modal" style="max-width: 450px;">
+            <h2>Account Settings</h2>
+            <div class="modal-body">
+                <div id="account-info" style="margin-bottom: 1.5rem; padding: 1rem; background: #1a1a1a; border-radius: 6px;">
+                    <p><strong>Username:</strong> <span id="account-username">-</span></p>
+                    <p><strong>Role:</strong> <span id="account-role">-</span></p>
+                    <p><strong>2FA:</strong> <span id="account-2fa">-</span></p>
+                </div>
+
+                <h3 style="font-size: 1rem; margin-bottom: 0.75rem;">Change Password</h3>
+                <div class="form-group">
+                    <label>Current Password</label>
+                    <input type="password" class="form-input" id="current-password" placeholder="Enter current password">
+                </div>
+                <div class="form-group">
+                    <label>New Password</label>
+                    <input type="password" class="form-input" id="new-password" placeholder="Min 8 characters">
+                </div>
+                <div class="form-group">
+                    <label>Confirm Password</label>
+                    <input type="password" class="form-input" id="confirm-password" placeholder="Repeat new password">
+                </div>
+                <button class="btn btn-primary" style="width: 100%; margin-bottom: 1.5rem;" onclick="changePassword()">Change Password</button>
+
+                <h3 style="font-size: 1rem; margin-bottom: 0.75rem;">Two-Factor Authentication</h3>
+                <div id="2fa-setup-section">
+                    <p style="color: #888; margin-bottom: 0.75rem;">Protect your account with TOTP authentication.</p>
+                    <button class="btn btn-success" id="setup-2fa-btn" onclick="setup2FA()">Enable 2FA</button>
+                    <button class="btn btn-danger" id="disable-2fa-btn" style="display: none;" onclick="disable2FA()">Disable 2FA</button>
+                </div>
+                <div id="2fa-qr-section" style="display: none; text-align: center; margin-top: 1rem;">
+                    <p style="margin-bottom: 0.5rem;">Scan this QR or enter secret manually:</p>
+                    <div id="2fa-qr" style="padding: 1rem; background: #fff; border-radius: 8px; display: inline-block;"></div>
+                    <p style="margin-top: 0.5rem; font-family: monospace; font-size: 0.875rem; color: #0088cc;" id="2fa-secret"></p>
+                    <div class="form-group" style="margin-top: 1rem;">
+                        <input type="text" class="form-input" id="2fa-verify-code" placeholder="Enter 6-digit code" maxlength="6" pattern="[0-9]{6}">
+                    </div>
+                    <button class="btn btn-success" onclick="verify2FA()">Verify & Enable</button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('account-modal')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Operation Progress Modal -->
+    <div class="modal-overlay" id="progress-modal">
+        <div class="modal">
+            <h2 id="progress-title">Operation in Progress</h2>
+            <div class="modal-body">
+                <div class="progress-container">
+                    <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+                </div>
+                <p class="progress-text" id="progress-text">Starting...</p>
+                <pre class="operation-log" id="operation-log"></pre>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast"></div>
+
+    <script>
+        // State
+        let linksState = { data: [], total: 0, offset: 0, limit: 50, selected: new Set() };
+        let usersState = { data: [], total: 0, offset: 0, limit: 50, selected: new Set() };
+        let currentEditLink = null;
+        let currentBlockUser = null;
+        let currentPremiumUser = null;
+        let pendingConfirmAction = null;
+
+        // Init
+        document.addEventListener('DOMContentLoaded', () => {
+            loadVersion();
+            loadLinks();
+            loadUsers();
+
+            // Tab switching
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    tab.classList.add('active');
+                    document.getElementById(tab.dataset.tab + '-tab').classList.add('active');
+                });
+            });
+
+            // Search with debounce
+            let searchTimeout;
+            document.getElementById('links-search').addEventListener('input', () => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => { linksState.offset = 0; loadLinks(); }, 300);
+            });
+            document.getElementById('users-search').addEventListener('input', () => {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => { usersState.offset = 0; loadUsers(); }, 300);
+            });
+
+            // Filter changes
+            document.getElementById('links-status-filter').addEventListener('change', () => { linksState.offset = 0; loadLinks(); });
+            document.getElementById('users-status-filter').addEventListener('change', () => { usersState.offset = 0; loadUsers(); });
+            document.getElementById('users-plan-filter').addEventListener('change', () => { usersState.offset = 0; loadUsers(); });
+
+            // Modal close on overlay click
+            document.querySelectorAll('.modal-overlay').forEach(modal => {
+                modal.addEventListener('click', (e) => {
+                    if (e.target === modal) closeModal(modal.id);
+                });
+            });
+        });
+
+        // API calls
+        async function api(url, options = {}) {
+            try {
+                const res = await fetch(url, {
+                    ...options,
+                    headers: { 'Content-Type': 'application/json', ...options.headers }
+                });
+                if (res.status === 401) {
+                    window.location.href = '/admin/login';
+                    return null;
+                }
+                return await res.json();
+            } catch (err) {
+                showToast('Network error', 'error');
+                return null;
+            }
+        }
+
+        // Skeleton loading HTML generator
+        function getSkeletonRows(count = 5) {
+            return Array(count).fill(`
+                <tr class="skeleton-row">
+                    <td><div class="skeleton skeleton-checkbox skeleton-cell"></div></td>
+                    <td><div class="skeleton skeleton-code skeleton-cell"></div></td>
+                    <td><div class="skeleton skeleton-url skeleton-cell"></div></td>
+                    <td><div class="skeleton skeleton-badge skeleton-cell"></div></td>
+                    <td><div class="skeleton skeleton-badge skeleton-cell"></div></td>
+                    <td><div class="skeleton skeleton-time skeleton-cell"></div></td>
+                    <td><div class="skeleton skeleton-actions skeleton-cell"></div></td>
+                </tr>
+            `).join('');
+        }
+
+        // Links
+        async function loadLinks() {
+            // Show skeleton loading
+            const tbody = document.getElementById('links-table-body');
+            tbody.innerHTML = getSkeletonRows(5);
+
+            const search = document.getElementById('links-search').value;
+            const status = document.getElementById('links-status-filter').value;
+            const params = new URLSearchParams({
+                limit: linksState.limit,
+                offset: linksState.offset,
+                search, status
+            });
+
+            const data = await api(`/admin/api/links?${params}`);
+            if (!data) return;
+
+            linksState.data = data.links || [];
+            linksState.total = data.total || 0;
+            linksState.selected.clear();
+            updateLinksSelectionUI();
+            renderLinks();
+        }
+
+        function renderLinks() {
+            const tbody = document.getElementById('links-table-body');
+
+            if (!linksState.data.length) {
+                tbody.innerHTML = '<tr><td colspan="8" class="empty-state">No links found</td></tr>';
+                updatePagination('links');
+                return;
+            }
+
+            tbody.innerHTML = linksState.data.map(link => `
+                <tr>
+                    <td><input type="checkbox" class="checkbox link-checkbox" data-code="${link.short_code}" ${linksState.selected.has(link.short_code) ? 'checked' : ''} onchange="toggleLinkSelection('${link.short_code}')"></td>
+                    <td>
+                        <a href="/${link.short_code}" target="_blank" class="short-code" title="Open link">${link.short_code}</a>
+                        ${getSmartLinkIcon(link)}
+                    </td>
+                    <td class="url-cell" title="${escapeHtml(link.long_url)}">${escapeHtml(link.long_url)}</td>
+                    <td>${link.username || link.user_id}</td>
+                    <td>
+                        ${getStatusBadge(link.status, link)}
+                        ${getQuarantineInfo(link)}
+                    </td>
+                    <td>${getRiskDisplay(link)}</td>
+                    <td>${getExpiryDisplay(link)}</td>
+                    <td class="actions">
+                        ${link.is_deleted
+                            ? `<button class="action-btn success" onclick="restoreLink('${link.short_code}')">Restore</button>
+                               <button class="action-btn danger" onclick="permanentDeleteLink('${link.short_code}')">Perm Del</button>`
+                            : `<a href="/${link.short_code}" target="_blank" class="action-btn" title="Open link">↗</a>
+                               <button class="action-btn" onclick="openEditLink('${link.short_code}', '${escapeHtml(link.long_url)}')">Edit</button>
+                               ${link.is_blocked || link.status === 'quarantined'
+                                   ? `<button class="action-btn" onclick="unblockLink('${link.short_code}')">Unblock</button>`
+                                   : `<button class="action-btn danger" onclick="blockLink('${link.short_code}')">Block</button>`
+                               }
+                               <button class="action-btn" onclick="extendLink('${link.short_code}')">+48h</button>
+                               <button class="action-btn danger" onclick="deleteLink('${link.short_code}')">Del</button>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+
+            updatePagination('links');
+        }
+
+        function getStatusBadge(status, link) {
+            // If link is deleted, always show deleted badge
+            if (link && link.is_deleted) {
+                return '<span class="badge badge-deleted">Deleted</span>';
+            }
+            const badges = {
+                'active': '<span class="badge badge-active">Active</span>',
+                'expiring_soon': '<span class="badge badge-expiring">Expiring Soon</span>',
+                'expired': '<span class="badge badge-expired">Expired</span>',
+                'blocked': '<span class="badge badge-blocked">Blocked</span>',
+                'quarantined': '<span class="badge badge-quarantined">Quarantined</span>',
+                'deleted': '<span class="badge badge-deleted">Deleted</span>'
+            };
+            return badges[status] || status;
+        }
+
+        function getExpiryDisplay(link) {
+            if (!link.expires_at) return '<span class="time-remaining">-</span>';
+            if (link.status === 'expired') return `<span class="time-remaining expired">${link.time_remaining}</span>`;
+            if (link.status === 'expiring_soon') return `<span class="time-remaining urgent">${link.time_remaining}</span>`;
+            return `<span class="time-remaining">${link.time_remaining}</span>`;
+        }
+
+        function getRiskDisplay(link) {
+            if (!link.risk_score) return '<span class="risk-score risk-low">0</span>';
+            const score = link.risk_score;
+            let cls = 'risk-low';
+            if (score >= 50) cls = 'risk-high';
+            else if (score >= 25) cls = 'risk-medium';
+
+            let tooltip = '';
+            if (link.risk_factors && link.risk_factors.length > 0) {
+                tooltip = `<span class="info-tooltip"><span class="tooltip-text">${escapeHtml(link.risk_factors.join(', '))}</span>?</span>`;
+            }
+            return `<span class="risk-score ${cls}">${score}</span>${tooltip}`;
+        }
+
+        function getSmartLinkIcon(link) {
+            if (!link.smart_link?.has_config) return '';
+            let rows = '';
+            if (link.smart_link.ios_url) {
+                rows += `<div class="st-row"><span class="st-label">iOS:</span><span class="st-value">${escapeHtml(link.smart_link.ios_url)}</span></div>`;
+            }
+            if (link.smart_link.android_url) {
+                rows += `<div class="st-row"><span class="st-label">Android:</span><span class="st-value">${escapeHtml(link.smart_link.android_url)}</span></div>`;
+            }
+            if (link.smart_link.default_url) {
+                rows += `<div class="st-row"><span class="st-label">Default:</span><span class="st-value">${escapeHtml(link.smart_link.default_url)}</span></div>`;
+            }
+            // Display geo-targets
+            if (link.smart_link.geo_targets && Object.keys(link.smart_link.geo_targets).length > 0) {
+                rows += `<div class="st-row st-section"><span class="st-label">Geo-targets:</span></div>`;
+                for (const [code, url] of Object.entries(link.smart_link.geo_targets)) {
+                    rows += `<div class="st-row"><span class="st-label">${code}:</span><span class="st-value">${escapeHtml(url)}</span></div>`;
+                }
+            }
+            // Badge shows GEO if geo-targets exist
+            const geoCount = link.smart_link.geo_count || 0;
+            const badgeText = geoCount > 0 ? `SMART+GEO(${geoCount})` : 'SMART';
+            return `<span class="smart-badge">${badgeText}<span class="smart-tooltip">${rows}</span></span>`;
+        }
+
+        function getQuarantineInfo(link) {
+            if (!link.quarantine_reason) return '';
+            return `<span class="info-tooltip">?<span class="tooltip-text">${escapeHtml(link.quarantine_reason)}</span></span>`;
+        }
+
+        // Link actions
+        function openEditLink(code, url) {
+            currentEditLink = code;
+            document.getElementById('edit-link-code').value = code;
+            document.getElementById('edit-link-url').value = url;
+            openModal('edit-link-modal');
+        }
+
+        async function saveEditLink() {
+            const url = document.getElementById('edit-link-url').value;
+            if (!url) { showToast('URL is required', 'error'); return; }
+
+            const data = await api(`/admin/api/links/${currentEditLink}`, {
+                method: 'PATCH',
+                body: JSON.stringify({ long_url: url })
+            });
+
+            if (data && data.status === 'ok') {
+                showToast('Link updated');
+                closeModal('edit-link-modal');
+                loadLinks();
+            }
+        }
+
+        async function blockLink(code) {
+            const data = await api(`/admin/api/links/${code}/block`, { method: 'POST', body: '{}' });
+            if (data && data.status === 'ok') {
+                showToast('Link blocked');
+                loadLinks();
+            }
+        }
+
+        async function unblockLink(code) {
+            const data = await api(`/admin/api/links/${code}/unblock`, { method: 'POST' });
+            if (data && data.status === 'ok') {
+                showToast('Link unblocked');
+                loadLinks();
+            }
+        }
+
+        async function extendLink(code) {
+            const data = await api(`/admin/api/links/${code}/extend`, { method: 'POST', body: JSON.stringify({ hours: 48 }) });
+            if (data && data.status === 'ok') {
+                showToast('Link extended +48h');
+                loadLinks();
+            }
+        }
+
+        async function deleteLink(code) {
+            pendingConfirmAction = async () => {
+                const data = await api(`/admin/api/links/${code}`, { method: 'DELETE' });
+                if (data && data.status === 'ok') {
+                    showToast('Link deleted');
+                    loadLinks();
+                }
+            };
+            document.getElementById('confirm-title').textContent = 'Delete Link';
+            document.getElementById('confirm-message').textContent = `Are you sure you want to delete link "${code}"?`;
+            openModal('confirm-modal');
+        }
+
+        async function restoreLink(code) {
+            pendingConfirmAction = async () => {
+                const data = await api(`/admin/api/links/${code}/restore`, { method: 'POST' });
+                if (data && data.status === 'ok') {
+                    showToast('Link restored');
+                    loadLinks();
+                }
+            };
+            document.getElementById('confirm-title').textContent = 'Restore Link';
+            document.getElementById('confirm-message').textContent = `Are you sure you want to restore link "${code}"?`;
+            openModal('confirm-modal');
+        }
+
+        async function permanentDeleteLink(code) {
+            pendingConfirmAction = async () => {
+                const data = await api(`/admin/api/links/${code}/permanent`, { method: 'DELETE' });
+                if (data && data.status === 'ok') {
+                    showToast('Link permanently deleted');
+                    loadLinks();
+                }
+            };
+            document.getElementById('confirm-title').textContent = 'Permanent Delete';
+            document.getElementById('confirm-message').textContent = `WARNING: This will permanently delete link "${code}" from the database. This action cannot be undone. Continue?`;
+            openModal('confirm-modal');
+        }
+
+        // Link selection
+        function toggleLinkSelection(code) {
+            if (linksState.selected.has(code)) {
+                linksState.selected.delete(code);
+            } else {
+                linksState.selected.add(code);
+            }
+            updateLinksSelectionUI();
+        }
+
+        function toggleAllLinks() {
+            const allChecked = document.getElementById('links-select-all').checked;
+            if (allChecked) {
+                linksState.data.forEach(l => linksState.selected.add(l.short_code));
+            } else {
+                linksState.selected.clear();
+            }
+            document.querySelectorAll('.link-checkbox').forEach(cb => cb.checked = allChecked);
+            updateLinksSelectionUI();
+        }
+
+        function updateLinksSelectionUI() {
+            document.getElementById('links-selected-count').textContent = linksState.selected.size;
+            document.getElementById('links-bulk-bar').classList.toggle('active', linksState.selected.size > 0);
+        }
+
+        // Bulk link actions
+        async function bulkDeleteLinks() {
+            if (!linksState.selected.size) return;
+            pendingConfirmAction = async () => {
+                const data = await api('/admin/api/links/bulk', {
+                    method: 'POST',
+                    body: JSON.stringify({ action: 'delete', short_codes: Array.from(linksState.selected) })
+                });
+                if (data && data.status === 'ok') {
+                    showToast(`Deleted ${data.affected} links`);
+                    loadLinks();
+                }
+            };
+            document.getElementById('confirm-title').textContent = 'Delete Links';
+            document.getElementById('confirm-message').textContent = `Delete ${linksState.selected.size} selected links?`;
+            openModal('confirm-modal');
+        }
+
+        async function bulkBlockLinks() {
+            if (!linksState.selected.size) return;
+            const data = await api('/admin/api/links/bulk', {
+                method: 'POST',
+                body: JSON.stringify({ action: 'block', short_codes: Array.from(linksState.selected) })
+            });
+            if (data && data.status === 'ok') {
+                showToast(`Blocked ${data.affected} links`);
+                loadLinks();
+            }
+        }
+
+        async function bulkUnblockLinks() {
+            if (!linksState.selected.size) return;
+            const data = await api('/admin/api/links/bulk', {
+                method: 'POST',
+                body: JSON.stringify({ action: 'unblock', short_codes: Array.from(linksState.selected) })
+            });
+            if (data && data.status === 'ok') {
+                showToast(`Unblocked ${data.affected} links`);
+                loadLinks();
+            }
+        }
+
+        async function bulkExtendLinks() {
+            if (!linksState.selected.size) return;
+            const data = await api('/admin/api/links/bulk', {
+                method: 'POST',
+                body: JSON.stringify({ action: 'extend', short_codes: Array.from(linksState.selected), hours: 48 })
+            });
+            if (data && data.status === 'ok') {
+                showToast(`Extended ${data.affected} links`);
+                loadLinks();
+            }
+        }
+
+        // Skeleton for users table
+        function getUserSkeletonRows(count = 5) {
+            return Array(count).fill(`
+                <tr class="skeleton-row">
+                    <td><div class="skeleton skeleton-checkbox skeleton-cell"></div></td>
+                    <td><div class="skeleton skeleton-cell" style="width: 80px;"></div></td>
+                    <td><div class="skeleton skeleton-cell" style="width: 100px;"></div></td>
+                    <td><div class="skeleton skeleton-badge skeleton-cell"></div></td>
+                    <td><div class="skeleton skeleton-cell" style="width: 40px;"></div></td>
+                    <td><div class="skeleton skeleton-badge skeleton-cell"></div></td>
+                    <td><div class="skeleton skeleton-actions skeleton-cell"></div></td>
+                </tr>
+            `).join('');
+        }
+
+        // Users
+        async function loadUsers() {
+            // Show skeleton loading
+            const tbody = document.getElementById('users-table-body');
+            tbody.innerHTML = getUserSkeletonRows(5);
+
+            const search = document.getElementById('users-search').value;
+            const status = document.getElementById('users-status-filter').value;
+            const plan = document.getElementById('users-plan-filter').value;
+            const params = new URLSearchParams({
+                limit: usersState.limit,
+                offset: usersState.offset,
+                search, status, plan
+            });
+
+            const data = await api(`/admin/api/users?${params}`);
+            if (!data) return;
+
+            usersState.data = data.users || [];
+            usersState.total = data.total || 0;
+            usersState.selected.clear();
+            updateUsersSelectionUI();
+            renderUsers();
+        }
+
+        function renderUsers() {
+            const tbody = document.getElementById('users-table-body');
+
+            if (!usersState.data.length) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No users found</td></tr>';
+                updatePagination('users');
+                return;
+            }
+
+            tbody.innerHTML = usersState.data.map(user => `
+                <tr>
+                    <td><input type="checkbox" class="checkbox user-checkbox" data-id="${user.telegram_id}" ${usersState.selected.has(user.telegram_id) ? 'checked' : ''} onchange="toggleUserSelection(${user.telegram_id})"></td>
+                    <td>${user.telegram_id}</td>
+                    <td>${user.username || '-'}</td>
+                    <td>${user.is_premium ? '<span class="badge badge-premium">Premium</span>' : '<span class="badge badge-free">Free</span>'}</td>
+                    <td>${user.link_count}</td>
+                    <td>${user.is_blocked ? '<span class="badge badge-blocked">Blocked</span>' : '<span class="badge badge-active">Active</span>'}</td>
+                    <td class="actions">
+                        ${user.is_blocked
+                            ? `<button class="action-btn" onclick="unblockUser(${user.telegram_id})">Unblock</button>`
+                            : `<button class="action-btn danger" onclick="openBlockUser(${user.telegram_id}, '${user.username || user.telegram_id}')">Block</button>`
+                        }
+                        ${user.is_premium
+                            ? `<button class="action-btn danger" onclick="revokePremium(${user.telegram_id}, '${user.username || user.telegram_id}')">Revoke</button>`
+                            : `<button class="action-btn" onclick="openGrantPremium(${user.telegram_id}, '${user.username || user.telegram_id}')">Premium</button>`
+                        }
+                        <button class="action-btn" onclick="viewUserLinks(${user.telegram_id})">Links</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            updatePagination('users');
+        }
+
+        // User actions
+        function openBlockUser(id, name) {
+            currentBlockUser = id;
+            document.getElementById('block-user-name').textContent = name;
+            document.getElementById('block-user-reason').value = '';
+            openModal('block-user-modal');
+        }
+
+        async function saveBlockUser() {
+            const blockType = document.querySelector('input[name="block-type"]:checked').value;
+            const reason = document.getElementById('block-user-reason').value;
+
+            const data = await api(`/admin/api/users/${currentBlockUser}/block`, {
+                method: 'POST',
+                body: JSON.stringify({ block_type: blockType, reason })
+            });
+
+            if (data && data.status === 'ok') {
+                showToast('User blocked');
+                closeModal('block-user-modal');
+                loadUsers();
+            }
+        }
+
+        async function unblockUser(id) {
+            const data = await api(`/admin/api/users/${id}/unblock`, { method: 'POST' });
+            if (data && data.status === 'ok') {
+                showToast('User unblocked');
+                loadUsers();
+            }
+        }
+
+        function openGrantPremium(id, name) {
+            currentPremiumUser = id;
+            document.getElementById('premium-user-name').textContent = name;
+            openModal('premium-modal');
+        }
+
+        async function saveGrantPremium() {
+            const durationValue = document.getElementById('premium-duration').value;
+            let body;
+
+            if (durationValue === 'lifetime') {
+                body = JSON.stringify({ subscription_type: 'lifetime' });
+            } else {
+                const days = parseInt(durationValue);
+                // Determine subscription type: 365+ days = yearly, otherwise monthly
+                const subType = days >= 365 ? 'yearly' : 'monthly';
+                body = JSON.stringify({ days, subscription_type: subType });
+            }
+
+            const data = await api(`/admin/api/users/${currentPremiumUser}/premium`, {
+                method: 'POST',
+                body: body
+            });
+
+            if (data && data.status === 'ok') {
+                showToast('Premium granted');
+                closeModal('premium-modal');
+                loadUsers();
+            }
+        }
+
+        async function revokePremium(userId, name) {
+            if (!confirm(`Revoke premium from ${name}? Their links will expire in 48h.`)) return;
+
+            const data = await api(`/admin/api/users/${userId}/revoke-premium`, {
+                method: 'POST'
+            });
+
+            if (data && data.status === 'ok') {
+                showToast('Premium revoked');
+                loadUsers();
+            }
+        }
+
+        function viewUserLinks(userId) {
+            document.getElementById('links-search').value = '';
+            document.getElementById('links-status-filter').value = '';
+            linksState.offset = 0;
+
+            // Switch to links tab and filter by user
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelector('.tab[data-tab="links"]').classList.add('active');
+            document.getElementById('links-tab').classList.add('active');
+
+            // Load links for this user
+            const params = new URLSearchParams({
+                limit: linksState.limit,
+                offset: 0,
+                user_id: userId
+            });
+
+            api(`/admin/api/links?${params}`).then(data => {
+                if (!data) return;
+                linksState.data = data.links || [];
+                linksState.total = data.total || 0;
+                linksState.selected.clear();
+                updateLinksSelectionUI();
+                renderLinks();
+            });
+        }
+
+        // User selection
+        function toggleUserSelection(id) {
+            if (usersState.selected.has(id)) {
+                usersState.selected.delete(id);
+            } else {
+                usersState.selected.add(id);
+            }
+            updateUsersSelectionUI();
+        }
+
+        function toggleAllUsers() {
+            const allChecked = document.getElementById('users-select-all').checked;
+            if (allChecked) {
+                usersState.data.forEach(u => usersState.selected.add(u.telegram_id));
+            } else {
+                usersState.selected.clear();
+            }
+            document.querySelectorAll('.user-checkbox').forEach(cb => cb.checked = allChecked);
+            updateUsersSelectionUI();
+        }
+
+        function updateUsersSelectionUI() {
+            document.getElementById('users-selected-count').textContent = usersState.selected.size;
+            document.getElementById('users-bulk-bar').classList.toggle('active', usersState.selected.size > 0);
+        }
+
+        // Pagination
+        function updatePagination(type) {
+            const state = type === 'links' ? linksState : usersState;
+            const start = state.total > 0 ? state.offset + 1 : 0;
+            const end = Math.min(state.offset + state.limit, state.total);
+
+            document.getElementById(`${type}-page-info`).textContent = `Showing ${start}-${end} of ${state.total}`;
+            document.getElementById(`${type}-prev-btn`).disabled = state.offset === 0;
+            document.getElementById(`${type}-next-btn`).disabled = state.offset + state.limit >= state.total;
+        }
+
+        function loadLinksPage(direction) {
+            linksState.offset = Math.max(0, linksState.offset + direction * linksState.limit);
+            loadLinks();
+        }
+
+        function loadUsersPage(direction) {
+            usersState.offset = Math.max(0, usersState.offset + direction * usersState.limit);
+            loadUsers();
+        }
+
+        // Export
+        function exportLinks() {
+            const search = document.getElementById('links-search').value;
+            const status = document.getElementById('links-status-filter').value;
+            window.location.href = `/admin/api/export/links?search=${search}&status=${status}`;
+        }
+
+        function exportUsers() {
+            const search = document.getElementById('users-search').value;
+            const status = document.getElementById('users-status-filter').value;
+            const plan = document.getElementById('users-plan-filter').value;
+            window.location.href = `/admin/api/export/users?search=${search}&status=${status}&plan=${plan}`;
+        }
+
+        // Modal helpers
+        function openModal(id) {
+            document.getElementById(id).classList.add('active');
+        }
+
+        function closeModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.add('closing');
+            setTimeout(() => {
+                modal.classList.remove('active', 'closing');
+            }, 150);
+        }
+
+        function confirmAction() {
+            closeModal('confirm-modal');
+            if (pendingConfirmAction) {
+                pendingConfirmAction();
+                pendingConfirmAction = null;
+            }
+        }
+
+        // Toast
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            toast.textContent = message;
+            toast.className = 'toast ' + type + ' show';
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // Utils
+        function escapeHtml(str) {
+            return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        }
+
+        // ========================================
+        // Server Management
+        // ========================================
+
+        async function loadVersion() {
+            const data = await api('/admin/api/server/info');
+            if (data && data.version) {
+                document.getElementById('app-version').textContent = 'v' + data.version;
+            }
+        }
+
+        function openRestartModal() {
+            openModal('restart-modal');
+        }
+
+        function openUpdateModal() {
+            openModal('update-modal');
+        }
+
+        function showProgressModal(title, text) {
+            document.getElementById('progress-title').textContent = title;
+            document.getElementById('progress-text').textContent = text;
+            document.getElementById('progress-bar').style.width = '0%';
+            document.getElementById('operation-log').textContent = '';
+            openModal('progress-modal');
+        }
+
+        function updateProgress(percent, text) {
+            document.getElementById('progress-bar').style.width = percent + '%';
+            document.getElementById('progress-text').textContent = text;
+        }
+
+        function appendLog(text) {
+            const log = document.getElementById('operation-log');
+            log.textContent += text + '\n';
+            log.scrollTop = log.scrollHeight;
+        }
+
+        async function performRestart() {
+            closeModal('restart-modal');
+            showProgressModal('Restarting Server', 'Sending restart command...');
+            updateProgress(30, 'Restarting containers...');
+
+            try {
+                const data = await api('/admin/api/server/restart', { method: 'POST' });
+                if (data && data.status === 'ok') {
+                    updateProgress(100, 'Restart initiated. Page will reload...');
+                    appendLog(data.output || 'Restart command sent successfully');
+                    setTimeout(() => window.location.reload(), 5000);
+                } else {
+                    updateProgress(100, 'Restart failed');
+                    appendLog(data.error || 'Unknown error');
+                }
+            } catch (err) {
+                updateProgress(100, 'Connection lost - server may be restarting');
+                appendLog('If this takes too long, refresh the page manually.');
+                setTimeout(() => window.location.reload(), 10000);
+            }
+        }
+
+        async function performUpdate() {
+            closeModal('update-modal');
+            showProgressModal('Updating Server', 'Starting update process...');
+            updateProgress(10, 'Pulling latest code from git...');
+
+            try {
+                const data = await api('/admin/api/server/update', { method: 'POST' });
+                if (data && data.status === 'ok') {
+                    updateProgress(100, 'Update complete! New version: v' + data.version);
+                    appendLog(data.output || 'Update completed successfully');
+                    setTimeout(() => window.location.reload(), 3000);
+                } else {
+                    updateProgress(100, 'Update failed');
+                    appendLog(data.error || 'Unknown error');
+                }
+            } catch (err) {
+                updateProgress(100, 'Connection lost - server may be updating');
+                appendLog('Update in progress. Please wait and refresh manually.');
+            }
+        }
+
+        // ========================================
+        // Abuse Dashboard Functions
+        // ========================================
+
+        let reportsState = { data: [], total: 0, offset: 0, limit: 50 };
+        let abuseLoaded = false;
+
+        // Load abuse data when tab is clicked
+        document.querySelector('.tab[data-tab="abuse"]').addEventListener('click', () => {
+            if (!abuseLoaded) {
+                loadAbuseData();
+                abuseLoaded = true;
+            }
+        });
+
+        async function loadAbuseData() {
+            await Promise.all([
+                loadSourceHealth(),
+                loadAbuseStats(),
+                loadReports()
+            ]);
+        }
+
+        async function loadSourceHealth() {
+            const data = await api('/admin/api/abuse/status');
+            if (!data || !data.sources) {
+                document.getElementById('source-health').innerHTML = '<div class="empty-state">Failed to load source health</div>';
+                return;
+            }
+
+            const container = document.getElementById('source-health');
+            container.innerHTML = data.sources.map(src => `
+                <div class="source-card ${src.healthy ? 'healthy' : 'unhealthy'}">
+                    <div class="source-name">
+                        <span class="source-indicator"></span>
+                        ${escapeHtml(src.name)}
+                    </div>
+                    <div class="source-info">${src.entry_count.toLocaleString()} entries</div>
+                    <div class="source-time">${src.stale_minutes > 0 ? `Stale by ${src.stale_minutes}m` : 'Up to date'}</div>
+                </div>
+            `).join('');
+        }
+
+        async function loadAbuseStats() {
+            const data = await api('/admin/api/abuse/stats');
+            if (!data) return;
+
+            document.getElementById('stat-created').textContent = data.links_created_24h.toLocaleString();
+            document.getElementById('stat-blocked').textContent = data.links_blocked_24h.toLocaleString();
+            document.getElementById('stat-rate').textContent = data.block_rate.toFixed(1) + '%';
+            document.getElementById('stat-pending').textContent = data.reports_pending.toLocaleString();
+
+            // Update badge
+            const badge = document.getElementById('abuse-badge');
+            if (data.reports_pending > 0) {
+                badge.textContent = data.reports_pending;
+            } else {
+                badge.textContent = '';
+            }
+        }
+
+        async function loadReports() {
+            const status = document.getElementById('reports-status-filter').value;
+            const params = new URLSearchParams({
+                limit: reportsState.limit,
+                offset: reportsState.offset,
+                status: status
+            });
+
+            const data = await api(`/admin/api/abuse/reports?${params}`);
+            if (!data) return;
+
+            reportsState.data = data.reports || [];
+            reportsState.total = data.total || 0;
+            renderReports();
+        }
+
+        function renderReports() {
+            const tbody = document.getElementById('reports-table-body');
+
+            if (!reportsState.data || reportsState.data.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No reports found</td></tr>';
+                document.getElementById('reports-pagination').style.display = 'none';
+                return;
+            }
+
+            tbody.innerHTML = reportsState.data.map(r => `
+                <tr>
+                    <td>
+                        <a href="/${escapeHtml(r.short_code)}" target="_blank" class="short-code">${escapeHtml(r.short_code)}</a>
+                    </td>
+                    <td><span class="badge badge-${r.reason}">${escapeHtml(r.reason)}</span></td>
+                    <td class="report-description" title="${escapeHtml(r.description || '')}">${escapeHtml(r.description || '-')}</td>
+                    <td>${formatTimeAgo(r.created_at)}</td>
+                    <td><span class="badge badge-${r.status}">${escapeHtml(r.status)}</span></td>
+                    <td class="actions">
+                        ${r.status === 'pending' ? `
+                            <button class="action-btn" onclick="viewReportLink('${escapeHtml(r.short_code)}')">View</button>
+                            <button class="action-btn danger" onclick="resolveReport('${r.id}', 'block')">Block</button>
+                            <button class="action-btn" onclick="resolveReport('${r.id}', 'ignore')">Ignore</button>
+                        ` : `
+                            <button class="action-btn" onclick="viewReportLink('${escapeHtml(r.short_code)}')">View</button>
+                        `}
+                    </td>
+                </tr>
+            `).join('');
+
+            // Update pagination
+            document.getElementById('reports-pagination').style.display = 'flex';
+            const start = reportsState.total > 0 ? reportsState.offset + 1 : 0;
+            const end = Math.min(reportsState.offset + reportsState.limit, reportsState.total);
+            document.getElementById('reports-page-info').textContent = `Showing ${start}-${end} of ${reportsState.total}`;
+            document.getElementById('reports-prev-btn').disabled = reportsState.offset === 0;
+            document.getElementById('reports-next-btn').disabled = reportsState.offset + reportsState.limit >= reportsState.total;
+        }
+
+        function loadReportsPage(direction) {
+            reportsState.offset = Math.max(0, reportsState.offset + direction * reportsState.limit);
+            loadReports();
+        }
+
+        async function resolveReport(id, action) {
+            const data = await api(`/admin/api/abuse/reports/${id}/resolve`, {
+                method: 'POST',
+                body: JSON.stringify({ action })
+            });
+
+            if (data && data.status === 'ok') {
+                showToast(action === 'block' ? 'Report resolved - link blocked' : 'Report resolved');
+                loadReports();
+                loadAbuseStats();
+            }
+        }
+
+        function viewReportLink(shortCode) {
+            window.open('/' + shortCode, '_blank');
+        }
+
+        async function forceUpdateSources() {
+            const data = await api('/admin/api/abuse/sources/update', { method: 'POST' });
+            if (data && data.status) {
+                showToast('Update triggered. Please wait...');
+                // Reload after a few seconds
+                setTimeout(loadSourceHealth, 5000);
+            }
+        }
+
+        function formatTimeAgo(dateStr) {
+            const date = new Date(dateStr);
+            const now = new Date();
+            const diffMs = now - date;
+            const diffMins = Math.floor(diffMs / 60000);
+            const diffHours = Math.floor(diffMins / 60);
+            const diffDays = Math.floor(diffHours / 24);
+
+            if (diffMins < 1) return 'just now';
+            if (diffMins < 60) return `${diffMins}m ago`;
+            if (diffHours < 24) return `${diffHours}h ago`;
+            if (diffDays < 7) return `${diffDays}d ago`;
+            return date.toLocaleDateString();
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str.replace(/&/g, '&amp;')
+                      .replace(/</g, '&lt;')
+                      .replace(/>/g, '&gt;')
+                      .replace(/"/g, '&quot;')
+                      .replace(/'/g, '&#039;');
+        }
+
+        // ========================================
+        // Account Settings
+        // ========================================
+
+        async function openAccountModal() {
+            openModal('account-modal');
+            // Load current admin info
+            const data = await api('/admin/api/me');
+            if (data) {
+                document.getElementById('account-username').textContent = data.username;
+                document.getElementById('account-role').textContent = data.role;
+                document.getElementById('account-2fa').textContent = data.totp_enabled ? 'Enabled' : 'Disabled';
+
+                // Show/hide 2FA buttons
+                if (data.totp_enabled) {
+                    document.getElementById('setup-2fa-btn').style.display = 'none';
+                    document.getElementById('disable-2fa-btn').style.display = 'inline-block';
+                } else {
+                    document.getElementById('setup-2fa-btn').style.display = 'inline-block';
+                    document.getElementById('disable-2fa-btn').style.display = 'none';
+                }
+                document.getElementById('2fa-qr-section').style.display = 'none';
+            }
+            // Clear password fields
+            document.getElementById('current-password').value = '';
+            document.getElementById('new-password').value = '';
+            document.getElementById('confirm-password').value = '';
+        }
+
+        async function changePassword() {
+            const currentPassword = document.getElementById('current-password').value;
+            const newPassword = document.getElementById('new-password').value;
+            const confirmPassword = document.getElementById('confirm-password').value;
+
+            if (!currentPassword || !newPassword) {
+                showToast('Please fill in all password fields', 'error');
+                return;
+            }
+            if (newPassword.length < 8) {
+                showToast('New password must be at least 8 characters', 'error');
+                return;
+            }
+            if (newPassword !== confirmPassword) {
+                showToast('Passwords do not match', 'error');
+                return;
+            }
+
+            const data = await api('/admin/api/me/password', {
+                method: 'POST',
+                body: JSON.stringify({
+                    current_password: currentPassword,
+                    new_password: newPassword
+                })
+            });
+
+            if (data && data.status === 'ok') {
+                showToast('Password changed successfully');
+                document.getElementById('current-password').value = '';
+                document.getElementById('new-password').value = '';
+                document.getElementById('confirm-password').value = '';
+            }
+        }
+
+        async function setup2FA() {
+            const data = await api('/admin/api/me/2fa/setup', { method: 'POST' });
+            if (data && data.secret) {
+                document.getElementById('2fa-secret').textContent = data.secret;
+                // Create simple QR representation (text only, actual QR would need library)
+                document.getElementById('2fa-qr').innerHTML = '<img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + encodeURIComponent(data.qr_url) + '" alt="QR Code">';
+                document.getElementById('2fa-qr-section').style.display = 'block';
+                document.getElementById('2fa-verify-code').value = '';
+            }
+        }
+
+        async function verify2FA() {
+            const code = document.getElementById('2fa-verify-code').value;
+            if (!code || code.length !== 6) {
+                showToast('Please enter a 6-digit code', 'error');
+                return;
+            }
+
+            const data = await api('/admin/api/me/2fa/verify', {
+                method: 'POST',
+                body: JSON.stringify({ code })
+            });
+
+            if (data && data.enabled) {
+                showToast('2FA enabled successfully! Save your backup codes.');
+                // Show backup codes in alert
+                if (data.backup_codes && data.backup_codes.length > 0) {
+                    alert('Save these backup codes:\n\n' + data.backup_codes.join('\n'));
+                }
+                openAccountModal(); // Refresh
+            }
+        }
+
+        async function disable2FA() {
+            const password = prompt('Enter your password to disable 2FA:');
+            if (!password) return;
+
+            const data = await api('/admin/api/me/2fa/disable', {
+                method: 'POST',
+                body: JSON.stringify({ password })
+            });
+
+            if (data && data.status === 'ok') {
+                showToast('2FA disabled');
+                openAccountModal(); // Refresh
+            }
+        }
+    </script>
+</body>
+</html>
